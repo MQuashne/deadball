@@ -36,6 +36,10 @@ export const hits = {
     runnerBases: 4,
     text: "Home Run",
     stat: "HR"
+  },
+  "SAC": {
+    text:"Sacrifice",
+    stat:"SAC"
   }
 }
 
@@ -58,7 +62,7 @@ export const defaultSwingTable = [
   { min: 2, max: 5, outcome: "Critical Hit", code: "critHit" },
   { min: 6, max: 20, outcome: "Hit", code: "hit" },
   { min: 21, max: 30, outcome: "Walk", code: "walk", stat: "BB" },
-  { min: 31, max: 35, outcome: "Possible Error", code: "error" },
+  { min: 31, max: 35, outcome: "Close Play", code: "error" },
   { min: 36, max: 49, outcome: "Sacrifice", code: "sac", stat: "SAC" },
   { min: 50, max: 69, outcome: "Fielder's Choice", code: "fc", stat: "FC" },
   { min: 70, max: 98, outcome: "Out", code: "out" },
@@ -93,3 +97,21 @@ export const defaultDefenseTable = [
   { min: 10, max: 11, hitChange: -1, runChange: -1, out: false, play: "", code:"endAB" },
   { min: 12, max: 12, hitChange: 0, runChange: 0, out: true, play: "PO", code:"endAB", outcome:"Out",stat: "out" }
 ]
+
+export const defaultErrorTable = [
+  { min: 1, max: 2, out: false, play: "E", outcome:"Error!", code:"endAB", stat:"error" },//Always a single
+  { min: 3, max: 12, out: true, play: "PO", code:"endAB", outcome:"Out",stat: "errorOut" }
+]
+
+export const defaultOutTable = {
+  "0": {def:"",outcome:"Strikeout - K",code:"endAB",stat:"K"},
+  "1": {digit:1,def:"",outcome:"Strikeout - ꓘ",code:"endAB",stat:"ꓘ"},
+  "2": {def:"",outcome:"Strikeout - K",code:"endAB",stat:"K"},
+  "3": {def:"1B",outcome:"Out",code:"endAB",stat:""},
+  "4": {def:"2B",outcome:"Out",code:"endAB",stat:""},
+  "5": {def:"3B",outcome:"Out",code:"endAB",stat:""},
+  "6": {def:"SS",outcome:"Out",code:"endAB",stat:""},
+  "7": {def:"LF",outcome:"Out",code:"endAB",stat:""},
+  "8": {def:"CF",outcome:"Out",code:"endAB",stat:""},
+  "9": {def:"RF",outcome:"Out",code:"endAB",stat:""}
+}

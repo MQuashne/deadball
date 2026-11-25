@@ -23,12 +23,15 @@ export const $c = (id) => document.querySelector(`.${id}`);
 
 export const $a = id => document.querySelectorAll(`.${id}`);
 
-export const $ac = (id,parent=document) => parent.querySelectorAll(`.${id}`);
+export const $ac = (id, parent = document) => parent.querySelectorAll(`.${id}`);
+
+export function randFrom(array) {
+  return array[Math.floor(Math.random() * array.length)];
+}
 
 export const $cl = (id) => {
   const node = document.getElementById(id)?.content.cloneNode(true).firstElementChild;
   if (!node) throw new Error(`Template "${id}" missing or empty`);
-  
   const parts = {};
   node.querySelectorAll('[data-part]').forEach(el => {
     parts[el.dataset.part] = el;
@@ -114,9 +117,9 @@ export const show = (el) => {
 
 export const disable = (el) => {
   if (Array.isArray(el)) {
-    el.forEach((e) => { e.disabled=true; })
+    el.forEach((e) => { e.disabled = true; })
   } else {
-    el.disabled=true;
+    el.disabled = true;
   }
 }
 
@@ -130,28 +133,28 @@ export const enable = (el) => {
 
 
 export const notifyBox = $t("notification");
-notifyBox.allow=true;
+notifyBox.allow = true;
 
-notifyBox.show = function (msg,duration=0,tapClose=true){
-  notifyBox.allow=tapClose;
-  notifyBox.textContent=msg;
+notifyBox.show = function(msg, duration = 0, tapClose = true) {
+  notifyBox.allow = tapClose;
+  notifyBox.textContent = msg;
   notifyBox.classList.add("showing");
-  if (duration>0){
+  if (duration > 0) {
     setTimeout(() => {
-     notifyBox.close();
-    },duration)
+      notifyBox.close();
+    }, duration)
   }
 }
 
-notifyBox.close = function () {
+notifyBox.close = function() {
   notifyBox.classList.remove("showing");
-  notifyBox.textContent="";
+  notifyBox.textContent = "";
 }
 
-on(notifyBox,"click",tapToClose);
+on(notifyBox, "click", tapToClose);
 
-function tapToClose(){
-  if (notifyBox.allow){
+function tapToClose() {
+  if (notifyBox.allow) {
     notifyBox.close();
   }
   else {
@@ -159,6 +162,13 @@ function tapToClose(){
   }
 }
 
+export function getTeams() {
+  const homeTeam = G.game.home ? G.thisTeam : G.game.opponent;
+  const awayTeam = G.game.home ? G.game.opponent : G.thisTeam;
+  const fieldTeam = ((G.game.home && G.game.half === 1) || (G.game.away && G.game.half === 2)) ? G.thisTeam : G.game.opponent;
+  const batTeam = fieldTeam === G.thisTeam ? G.game.opponent : G.thisTeam;
+  return [homeTeam, awayTeam, fieldTeam, batTeam]
+}
 /*
 import {$n, $t, $c, $a, $cl, on, randInt,findKey} from '../util.js'
 */

@@ -6,7 +6,7 @@
 
 
 
-import { $n, $t, $c, $a, $cl, on, randInt, hide, show, enable, disable, notifyBox } from '../util.js'
+import { $n, $t, $c, $a, $cl, on, randInt, hide, show, enable, disable, notifyBox, randFrom } from '../util.js'
 //import { modal } from '../main.js'
 import { G } from '../model/game.js'
 import { store } from '../model/store.js'
@@ -16,10 +16,20 @@ import { DICE } from '../dice/dice.js'
 import { teams } from '../model/teams.js'
 import { teamUnis, teamNames, leagueNames, evergreenJerseys } from '../dice/assets/teamColors.js'
 //import { swingTable } from '../model/tables.js'
-import { buildPitchDie, buildBatterSkill, batterUp, advanceRunners, processSwingOutcome, processHitOutcome, processDefOutcome, nextBatter, runScored } from '../actions/game.js'
-import { calculateTable, calculateSwingTable, calculateCritHitTable, calculateHitTable } from '../actions/tables.js'
-import { renderTable, renderSwingTable, renderCritHitTable } from './renderTables.js'
-import { animateHit, resetBall, positions, ballAnim, hitList, hitLocations } from '././animateHit.js'
+import { buildPitchDie, buildBatterSkill, batterUp, advanceRunners, processSwingOutcome, processHitOutcome, processDefOutcome, nextBatter, runScored, processErrorResult, playerOut } from '../actions/game.js'
+import { calculateTable, errorPositions } from '../actions/tables.js'
+import { renderTable } from './renderTables.js'
+import { animateHit, resetBall, positions, ballAnim, hitList, hitLocations, HIT_TYPES, positionHitTypes, animateThrow } from '././animateHit.js'
+import { hits } from '../model/tables.js'
+import { homeTeam, awayTeam, fieldTeam, batTeam, batter, pitcher, updatePeople } from '../../actions/game.js';
+
+
+
+import {renderSideColors} from './game/renderSideColors.js'
+import {renderScorebar} from './game/renderScorebar.js'
+import {renderPitcher} from './game/renderPitcher.js'
+import {renderFielders} from './game/renderFielders.js'
+import {renderRunners} from './game/renderRunners.js'
 
 //=============================
 // DOM AND CONSTANTS
@@ -27,16 +37,11 @@ import { animateHit, resetBall, positions, ballAnim, hitList, hitLocations } fro
 
 
 // --score bug
-const logoAwayDiv = $t("game-away-logo");
-const logoHomeDiv = $t("game-home-logo");
-const scoreHomeDiv = $t("game-home-score");
-const scoreAwayDiv = $t("game-away-score");
-const runnerLayer = $t("runners");
-const fielderLayer = $t("fielders");
-const awayScoreLogo = $t("away-score-logo");
-const homeScoreLogo = $t("home-score-logo");
+
 
 const pitcherSurface = $t('pitcher-surface');
+const runnerLayer = $t("runners");
+const fielderLayer = $t("fielders");
 
 const gameRoller = $t("gameRoller");
 export const box = new DICE.dice_box(gameRoller);
@@ -101,17 +106,22 @@ const roll_text_map = {
   steal: "STEAL",
   oddity: "EVENT",
   injury: "INJURY",
-  endAB: "NEXT BATTER"
+  endAB: "NEXT BATTER",
+  critHit: "CRIT HIT ROLL",
+  error: "OUTCOME ROLL"
 }
 
 const outcome_map = {
   swing: (roll) => processSwingOutcome(roll),
   critHit: (roll) => processHitOutcome(roll),
   hit: (roll) => processHitOutcome(roll),
-  def: (roll) => processDefOutcome(roll)
+  def: (roll) => processDefOutcome(roll),
+  error: (roll) => processErrorResult(roll)
 }
 
 let activeTransitions = 0;
+let chooseHit;
+
 
 //=============================
 // RENDERERS
@@ -139,6 +149,17 @@ export function initBoard() {
   ro.observe(runnerLayer);
   
   on(hrButton, "click", () => console.log(G));
+  on($t("3b-btn"), "click", () => {
+    moveFielders();
+  })
+  on($t("2b-btn"), "click", () => {
+    G.game.runners[0].el.remove();
+  })
+  
+  store.on("runner:out", (rloc) => {
+    console.log(rloc);
+  })
+  
   
   on(mainRollBtn, 'click', () => {
     box.clear();
@@ -152,13 +173,17 @@ export function initBoard() {
       // hide(rollCalc);
       //  hide(rollResultText);
       if (G.game.process === "swing") {
-        return [0, 9, 1];
+        //const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
+        //const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
+        const d100 = Math.floor(batter.tempBT / 10);
+        const d10 = batter.tempBT - (d100 * 10) - 3
+        return [d100, d10, 1];
       } else if (G.game.process === "def") {
         nextTableTab.click();
-        return [12];
+        //return [12];
       } else {
         nextTableTab.click();
-        return [4];
+        return [6];
       }
       
     }, (notation) => outcome_map[G.game.process](notation.result));
@@ -187,7 +212,7 @@ export function initBoard() {
       mainRollBtn.textContent = "Next Batter"
       show(mainRollBtn);
     }
-    if (event.target.dataset.location === "4") {
+    if (event.target.dataset.location >= "4") {
       runScored(runner);
       notifyBox.close();
       notifyBox.show(`${runner.player.first[0]}. ${runner.player.last} scores!`.toUpperCase(), 3500);
@@ -222,193 +247,8 @@ export function initBoard() {
 
 
 
-function renderSideColors() {
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  const cssVariables = {
-    '--field-tp': fieldTeam.tp,
-    '--field-ts': fieldTeam.ts,
-    '--field-td': fieldTeam.td,
-    '--field-tl': fieldTeam.tl,
-    '--field-tp-text': fieldTeam.tpText,
-    '--field-ts-text': fieldTeam.tsText,
-    '--field-td-text': fieldTeam.tdText,
-    '--field-tl-text': fieldTeam.tlText,
-    '--bat-tp': batTeam.tp,
-    '--bat-ts': batTeam.ts,
-    '--bat-td': batTeam.td,
-    '--bat-tl': batTeam.tl,
-    '--bat-tp-text': batTeam.tpText,
-    '--bat-ts-text': batTeam.tsText,
-    '--bat-td-text': batTeam.tdText,
-    '--bat-tl-text': batTeam.tlText,
-  }
-  
-  Object.entries(cssVariables).forEach(([key, value]) => {
-    document.documentElement.style.setProperty(key, value);
-  });
-  
-  [batTeam, fieldTeam].forEach((t) => {
-    const side = t === batTeam ? "bat" : "field";
-    const uni = evergreenJerseys["MLB"][t.code][t === homeTeam ? "Home" : "Away"]
-    if (uni.stripe === "" || uni.stripe === uni.jersey) {
-      document.documentElement.style.setProperty(`--${side}-die-bg-color`, uni.jersey);
-    } else {
-      document.documentElement.style.setProperty(`--${side}-die-bg-color`, `linear-gradient(90deg,${uni.jersey} 0%, ${uni.jersey} 5%, ${uni.stripe}a0 6%, ${uni.jersey} 7%, ${uni.jersey} 35%, ${uni.stripe}a0 36%, ${uni.jersey} 37%, ${uni.jersey} 65%, ${uni.stripe}a0 66%, ${uni.jersey} 67%, ${uni.jersey} 95%, ${uni.stripe}a0 96%, ${uni.jersey} 97%, ${uni.jersey} 100%)`)
-    }
-    
-    document.documentElement.style.setProperty(`--${side}-die-font-color`, uni.text);
-    document.documentElement.style.setProperty(`--${side}-die-outline-color`, uni.outline ||= "#ffffff00");
-  });
-  
-  homeTeam.uni = evergreenJerseys["MLB"][homeTeam.code]["Home"];
-  awayTeam.uni = evergreenJerseys["MLB"][awayTeam.code]["Away"];
-}
-
-
-
-function renderScorebug() {
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  
-  logoHomeDiv.style.background = homeTeam.tp;
-  homeScoreLogo.src = `public/assets/logos/${homeTeam.tpLogo}.svg`
-  logoAwayDiv.style.background = awayTeam.tp;
-  awayScoreLogo.src = `public/assets/logos/${awayTeam.tpLogo}.svg`;
-  scoreAwayDiv.style.background = awayTeam.tp;
-  scoreAwayDiv.style.color = awayTeam.tpText;
-  scoreHomeDiv.style.background = homeTeam.tp;
-  scoreHomeDiv.style.color = homeTeam.tpText;
-  scoreAwayDiv.textContent = G.game.score[0];
-  scoreHomeDiv.textContent = G.game.score[1];
-}
-
-
-
-function renderInning() {
-  const inningNum = $t("inning-num");
-  const inningTop = $t("inning-top");
-  const inningBottom = $t("inning-bottom");
-  
-  inningNum.textContent = G.game.inning;
-  if (G.game.half === 1) {
-    show(inningTop);
-    hide(inningBottom);
-  } else {
-    hide(inningTop);
-    show(inningBottom);
-  }
-}
-
-
-
-function renderOuts() {
-  for (let i = 0; i < 2; i++) {
-    const outPips = $a("out-pip");
-    
-    G.game.outs >= i + 1 ? outPips[i].classList.add("out-on") : outPips[i].classList.remove("out-on");
-  }
-}
-
-
-
-function renderPitcher() {
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  const pitcher = fieldTeam.lineup.pitcher;
-  
-  buildPitchDie(pitcher);
-  $t("pitcher-last").textContent = pitcher.last;
-  $t("pitcher-first").textContent = pitcher.first;
-  $t("pitch-logo").src = `public/assets/logos/${fieldTeam.tpLogo}.svg`;
-  $t("pitcher-num").textContent = `#${pitcher.num}`;
-  $t("pitcher-pos").textContent = pitcher.type;
-  $t("pitcher-hand").textContent = pitcher.hand;
-  $t("pitcher-ip").textContent = `${pitcher.ip} IP`;
-  $t("pd-value").textContent = pitcher.tempPD;
-  $t("pd-old").textContent = pitcher.PD === pitcher.tempPD ? "" : pitcher.PD;
-  $t("pitcher-traits").replaceChildren();
-  pitcher.traitsLong.forEach((tr) => {
-    const trait = $n("div", ["stat-trait", "popup"], $t("pitcher-traits"));
-    trait.textContent = tr
-  });
-  $t(`field-P`).textContent = pitcher.num;
-}
-
-
-
-function renderFielders() {
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  
-  fieldTeam.lineup.order.forEach((fi) => {
-    if (fi.fieldPos !== "DH") {
-      $t(`field-${fi.fieldPos}`).textContent = fi.num;
-      if (fi.D === "D+") { $t(`field-${fi.fieldPos}`).classList.add("goodD"); }
-      else if (fi.D === "D-") { $t(`field-${fi.fieldPos}`).classList.add("badD") } else { $t(`field-${fi.fieldPos}`).classList.remove("goodD");
-        $t(`field-${fi.fieldPos}`).classList.remove("badD") };
-      
-      if (G.game.process === "def" && fi.fieldPos === G.game.fielder.fieldPos) {
-        $t(`field-${fi.fieldPos}`).classList.add("def");
-      } else {
-        $t(`field-${fi.fieldPos}`).classList.remove("def");
-      }
-    }
-  })
-}
-
-
-
-function renderRunners() {
-  const elements = document.querySelectorAll('.runner');
-  const transitionPromises = Array.from(elements).flatMap(element =>
-    element.getAnimations().map(animation => animation.finished)
-  );
-  
-  //UPDATE RUNNERS
-  const existingMap = new Map();
-  for (const child of runnerLayer.children) {
-    existingMap.set(child.dataset.pid, child);
-  }
-  G.game.runners.forEach((runner) => {
-    let el = existingMap.get(String(runner.player.personId));
-    
-    if (!el) {
-      // Create new element if it does not exist
-      const runDot = $n("div", ["runner"], runnerLayer);
-      runDot.dataset.pid = runner.player.personId;
-      runDot.dataset.location = runner.location;
-      runDot.textContent = runner.player.num;
-      runDot.style.offsetDistance = `${runner.location*100/4}%`;
-      
-    } else {
-      // Remove from map so we know it was kept
-      existingMap.delete(String(runner.player.personId));
-      const lastLoc = Number(el.dataset.location);
-      const newLoc = runner.location;
-      el.style.transitionDuration = `${(newLoc-lastLoc) * 2000}ms`
-      el.dataset.location = newLoc;
-      if (newLoc === 4) {
-        el.addEventListener('transitionend', () => {
-          if (event.target !== el) return;
-          el.remove();
-          //runScored(runner)
-        }, { once: true });
-      }
-      // Update content if needed
-      el.style.offsetDistance = `${newLoc*100/4}%`;
-    }
-  });
-  // Delete elements that are no longer in the array
-  Promise.all(transitionPromises).then(() => {
-    for (const el of existingMap.values()) {
-      if (el.dataset.pid) {
-        el.remove();
-      }
-    }
-  });
-}
-
-
-
 function renderRoller() {
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
+  //const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
   
   //mainRollBtn.textContent = roll_text_map[`${G.game.process}`];
   renderRoll();
@@ -426,9 +266,8 @@ function renderRoller() {
 
 
 function renderRoll() {
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  const pitcher = fieldTeam.lineup.pitcher;
-  
+  //const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
+  //const pitcher = fieldTeam.lineup.pitcher;
   show($t("main-roll-btn"));
   switch (G.game.process) {
     case "swing":
@@ -459,17 +298,15 @@ function renderRoll() {
 
 
 function renderOutcome() {
-  
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
+ // const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
+  //const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
   const roll = G.game.roll;
-  //console.log(G.game.lastStat);
-  const resultTable = G.game.lastProcess === "def" ? calculateTable[G.game.lastProcess](G.game.fielder, G.game.lastStat, G.game.runAdvance) : calculateTable[G.game.lastProcess](batter);
+  
+  
+  //GET THE TABLE AND RESULT ROW 
+  const resultTable = calculateTable[G.game.lastProcess]();
   const resultRow = resultTable.find(res => res.min <= G.game.result & res.max >= G.game.result);
-  
-  resetBall();
-  
-  //rollCalc
+  //SHOW CALCULATION FOR SWING ROLL
   if (G.game.lastProcess === "swing") {
     rollCalc.textContent = `MSS: ${roll[0]} + ${roll[1]} ${fieldTeam.lineup.pitcher.tempPdValue>3 ? "+" : "-"} ${roll[2]} = ${G.game.result}`;
     show(rollCalc);
@@ -477,61 +314,53 @@ function renderOutcome() {
     hide(rollCalc);
   }
   
-  
-  //rollResultText
-  
+  //MAIN RESULT TEXT ON ROLLER
   if (G.game.process === "def") {
     rollResultText.textContent = `Hit to ${resultRow.def} (${resultRow.outcome})`;
+  } else if (G.game.process === "error") {
+    rollResultText.textContent = `CLOSE PLAY TO  ${G.game.fielder.fieldPos}`;
+    setTimeout(() => { notifyBox.show(`${batter.first[0]}. ${batter.last} hits it to ${G.game.fielder.first[0]}. ${G.game.fielder.last} at ${G.game.fielder.fieldPos}...`, 4000) }, 1000);
   } else {
     rollResultText.textContent = resultRow.outcome.toUpperCase();
   }
   show(rollResultText);
   show(rollResult);
   
-  //Roll Button
-  //mainRollBtn.textContent = "ROLL";
+  //Roll Button 
   mainRollBtn.textContent = roll_text_map[G.game.process];
   show(mainRollBtn);
   
   //Ball animation 
-  resetBall();
-  if (G.game.lastProcess === "critHit") {
-    const x = Math.random() * 90 + 5
-    let loc = "";
-    if (x < 30) {
-      loc = "left";
-    } else if (x < 60) {
-      loc = "center";
-    } else {
-      loc = "right";
-    }
-    const y = resultRow.outcome === "HOME RUN" ? -20 : (20 - G.game.result) / 2;
-    
-    animateHit(x, y, "F");
-    notifyBox.show(`${batter.last} flies to deep ${loc} for a ${resultRow.outcome}!`.toUpperCase(), 3500);
-  }
   
-  if (G.game.lastProcess === "hit" || G.game.lastProcess === "critHit") {
-    
+  if (G.game.lastProcess !== "error") {
+    resetBall();
   }
-  
   if (G.game.process === "endAB") {
-    if (G.game.outcome === "out") {
-      /*on(ball, "animationend", () => {
-        
-        console.log("done")
-      }, { once: true })*/
-      animateHit(positions[G.game.fielder.fieldPos].x, positions[G.game.fielder.fieldPos].y, "G");
-      ballAnim.finished.then(() => {
-        setTimeout(() => { animateHit(positions["1B"].x, positions["3B"].y, "L") }, 250);
-      })
-    } else {
-      console.log(resultRow)
-      const chooseHit = hitList[resultRow.stat][G.game.fielder ? G.game.fielder.fieldPos : "x"].find(h => h.p > Math.random());
+    if (G.game.outcome === "out" || G.game.outcome === "sac") {
+      animateHit(positions[G.game.fielder.fieldPos].x, positions[G.game.fielder.fieldPos].y, positionHitTypes[G.game.fielder.fieldPos].find(h => h.p >= Math.random()));
+      /*ballAnim.finished.then(() => {
+        setTimeout(() => { animateHit(positions["1B"].x, positions["1B"].y, "L") }, 250);
+      })*/
+    } else if (G.game.outcome === "errorOut") {
+      animateThrow(1, true);
+    } else if (G.game.outcome === "error") {
+      animateHit(125, 50, "L");
+      
+    } else if (G.game.outcome !== "walk" && G.game.outcome !== "error") {
+      chooseHit = hitList[resultRow.stat][G.game.fielder.fieldPos ? G.game.fielder.fieldPos : "x"].find(h => h.p >= Math.random());
       const hitCoords = hitLocations[chooseHit.hitLoc];
+      setTimeout(() => { notifyBox.show(`${hits[resultRow.stat].text.toUpperCase()} ON A ${HIT_TYPES[chooseHit.hitType].caption.toUpperCase() } ${hitLocations[chooseHit.hitLoc].caption.toUpperCase() }`, 4000) }, 1000);
       animateHit(hitCoords.x, hitCoords.y, chooseHit.hitType);
-      console.log(chooseHit);
     }
+  }
+  else if (G.game.process === "error") {
+    chooseHit = hitList["1B"][G.game.fielder.fieldPos].find(h => h.p >= Math.random());
+    console.log(chooseHit);
+    const hitLoc = hitLocations[chooseHit.hitLoc];
+    animateHit(hitLoc.x, hitLoc.y, chooseHit.hitType);
+    const fielderEl = $t(`field-${G.game.fielder.fieldPos}`);
+    fielderEl.style.left=`${hitLoc.x}%`;
+    fielderEl.style.top=`${hitLoc.y}%`;
   }
   ball.classList.remove("hidden");
 }
@@ -539,9 +368,9 @@ function renderOutcome() {
 
 
 function renderBatter() {
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
-  const pitcher = fieldTeam.lineup.pitcher;
+  //const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
+  //const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
+  //const pitcher = fieldTeam.lineup.pitcher;
   
   buildBatterSkill(batter);
   $t("batter-last").textContent = batter.last;
@@ -557,14 +386,14 @@ function renderBatter() {
   $t("batter-traits").replaceChildren();
   batter.traitsLong.forEach((tr) => {
     const trait = $n("div", "stat-trait", $t("batter-traits"));
-    trait.textContent = [tr]
-  })
+    trait.textContent = [tr];
+  });
 }
 
 
 
 function renderBoardLineup() {
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
+  //const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
   for (let i = 1; i <= 9; i++) {
     const lineupEl = document.querySelector(`.board-lineup-name[data-order="${i}"]`);
     lineupEl.textContent = `${batTeam.lineup.order[i - 1].last} • ${batTeam.lineup.order[i - 1].hand}`;
@@ -579,9 +408,9 @@ function renderBoardLineup() {
 
 
 function renderResultTable(result = null) {
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
-  const pitcher = fieldTeam.lineup.pitcher;
+  //const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
+  //const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
+  //const pitcher = fieldTeam.lineup.pitcher;
   
   function updateTables(nowTabName, nowTabTable, nextTabName = null, nextTabTable = null) {
     $t('table-box-now').replaceChildren(nowTabTable);
@@ -601,39 +430,29 @@ function renderResultTable(result = null) {
   
   
   function highlightResult() {
-    const resultRow = G.game.lastProcess === "def" ?
-      calculateTable[G.game.lastProcess]((G.game.fielder), (G.game.outcome === "out" ? G.game.lastStat : G.game.outcome), (G.game.runAdvance)).findIndex(res => res.min <= G.game.result & res.max >= G.game.result) :
-      calculateTable[G.game.lastProcess](batter).findIndex(res => res.min <= G.game.result & res.max >= G.game.result);
+    const resultRow = calculateTable[G.game.lastProcess]().findIndex(res => res.min <= G.game.result & res.max >= G.game.result);
+    
     nowTable.querySelectorAll("tr")[resultRow + 1].classList.add("result");
   }
   
   
   function getNowTable() {
     switch (G.game.process) {
-      case "endAB":
-        const args = G.game.lastProcess === "def" ? [(G.game.fielder), (G.game.outcome === "out" ? G.game.lastStat : G.game.outcome), (G.game.runAdvance)] : [batter];
-        return [renderTable[G.game.lastProcess].label, renderTable[G.game.lastProcess].build(...args)];
-      case "def":
-        return [renderTable[G.game.lastProcess].label, renderTable[G.game.lastProcess].build(batter)];
       case "swing":
-        return [renderTable[G.game.process].label, renderTable[G.game.process].build(batter)];
+        return [renderTable[G.game.process].label, renderTable[G.game.process].build()];
       default:
-        return [renderTable[G.game.lastProcess].label, renderTable[G.game.lastProcess].build(batter)];
-        
+        return [renderTable[G.game.lastProcess].label, renderTable[G.game.lastProcess].build()];
     }
   }
   
   function getNextTable() {
     switch (G.game.process) {
       case "swing":
-        //const args = G.game.lastPrecess === "def" ? [G.game.fielder, G.game.outcome === "out" ? G.game.lastStat : G.game.outcome, G.game.runAdvance] : [batter];
         return [];
       case "endAB":
         return [];
-      case "def":
-        return [renderTable[G.game.process].label, renderTable[G.game.process].build(G.game.fielder, G.game.outcome, G.game.runAdvance)];
       default:
-        return [renderTable[G.game.process].label, renderTable[G.game.process].build(batter)];
+        return [renderTable[G.game.process].label, renderTable[G.game.process].build()];
     }
   }
   updateTables(...getNowTable(), ...getNextTable());
@@ -643,10 +462,9 @@ function renderResultTable(result = null) {
 
 
 export function renderBoard() {
+  updatePeople();
   renderSideColors();
-  renderScorebug();
-  renderInning();
-  renderOuts();
+  renderScorebar();
   renderPitcher();
   renderFielders();
   renderRunners();
@@ -658,16 +476,61 @@ export function renderBoard() {
 
 
 
-function getTeams() {
-  const homeTeam = G.game.home ? G.thisTeam : G.game.opponent;
-  const awayTeam = G.game.home ? G.game.opponent : G.thisTeam;
-  const fieldTeam = ((G.game.home && G.game.half === 1) || (G.game.away && G.game.half === 2)) ? G.thisTeam : G.game.opponent;
-  const batTeam = fieldTeam === G.thisTeam ? G.game.opponent : G.thisTeam;
-  return [homeTeam, awayTeam, fieldTeam, batTeam]
+
+
+
+function moveFielders() {
+  const fielders = $a("fielder");
+  const boxWidth = parseFloat(window.getComputedStyle($t("fielders")).width);
+  const speed = 6 / 42;
+  const moveTo = [
+  {
+    left: 59.729,
+    top: 55.449
+  },
+  {
+    left: 59.156,
+    top: 88.534
+  },
+  {
+    left: 77.469,
+    top: 59.456
+  },
+  {
+    left: 50,
+    top: 31.294
+  },
+  {
+    left: 26.423,
+    top: 48.237
+  },
+  {
+    left: 24.019,
+    top: 24.654
+  },
+  {
+    left: 8.339,
+    top: 12.977
+  },
+  {
+    left: 33.748,
+    top: 9.085
+  },
+  {
+    left: 85.938,
+    top: 30.836
+  }, ]
+  for (let i = 0; i < 9; i++) {
+    
+    const startLeft = parseFloat(window.getComputedStyle(fielders[i]).left) * 100 / boxWidth;
+    const startTop = parseFloat(window.getComputedStyle(fielders[i]).top) * 100 / boxWidth;
+    const dist = Math.sqrt((startLeft - moveTo[i].left) ** 2 + (startTop - moveTo[i].top) ** 2);
+    console.log((startLeft - moveTo[i].left) ** 2);
+    fielders[i].style.transition = `all ${speed * dist*(1+(Math.random()-.5)/5)}s ease-out`;
+    fielders[i].style.left = `${moveTo[i].left}%`;
+    fielders[i].style.top = `${moveTo[i].top}%`;
+  }
 }
-
-
-
 
 
 

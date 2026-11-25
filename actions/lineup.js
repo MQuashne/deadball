@@ -84,7 +84,6 @@ export function defaultLineup(team) {
   order.forEach(pl => {
     pl.fieldPos = pl.defaultPos;
   });
-  console.log([...rotation, ...bullpen, ...pitcherReserve, pitcher]);
   [...rotation, ...bullpen, ...pitcherReserve, pitcher].forEach((pi) => {
     //console.log(pi)
     pi.ip = 0;

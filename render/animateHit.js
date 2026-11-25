@@ -1,13 +1,15 @@
 import { $n, $t, $c, $a, $cl, on, randInt, hide, show, enable, disable, notifyBox } from '../util.js';
+import { store } from '../model/store.js'
 
 // Per-hit-type tuning. Adjust these to taste.
 
 
-const HIT_TYPES = {
+export const HIT_TYPES = {
 	G: { peakScale: 1.0, lift: 0, duration: 1200, caption: "ground ball" }, // ground ball: flat line
 	L: { peakScale: 1.2, lift: 3.4, duration: 800, caption: "line drive" }, // line drive
 	F: { peakScale: 2.0, lift: 14, duration: 2000, caption: "fly ball" }, // fly ball
 	P: { peakScale: 2.8, lift: 28, duration: 2800, caption: "pop fly" }, // pop fly
+	T: { peakScale: 1.1, lift: 1.5, duration: 1000, caption: "throw" }, // line drive
 };
 
 
@@ -58,7 +60,7 @@ export function animateHit(x, y, type = 'G') {
 	const ballBound = ball.getBoundingClientRect();
 	const fieldersBound = $t("fielders").getBoundingClientRect();
 	const START = { left: 100 * (ballBound.left - fieldersBound.left + ballBound.width / 2) / fieldersBound.width, top: 100 * (ballBound.top - fieldersBound.top + ballBound.height / 2) / fieldersBound.height };
-	console.log(START)
+	const dist = Math.sqrt((START.left - x)**2 + (START.top-y)**2);
 	
 	
 	for (let i = 0; i <= steps; i++) {
@@ -87,9 +89,9 @@ export function animateHit(x, y, type = 'G') {
 			transform: `translate(-50%, -50%) scale(${1 - 0.4 * height01})`,
 		});
 	}
-	
+	console.log(dist);
 	const opts = {
-		duration: cfg.duration,
+		duration: cfg === "T" ? cfg.duration*dist : cfg.duration,
 		easing: type === 'G' ? 'ease-out' : 'linear',
 		fill: 'forwards', // stay at the landing spot
 	};
@@ -97,6 +99,22 @@ export function animateHit(x, y, type = 'G') {
 	shadow.animate(shadowFrames, opts);
 	ballAnim = ball.animate(ballFrames, opts);
 	return ballAnim
+}
+
+export function animateThrow(base, out = false) {
+	const position = base === 4 ? "C" : `${base}B`;
+	animateHit(positions[position].x, positions[position].y, "T");
+	if (out) {
+		ballAnim.finished.then(() => {
+				const runner = document.querySelector(`.runner[data-out="true"][data-location="${base}"]`);
+				const computed=window.getComputedStyle(runner);
+							runner.style.transition = "all 1s ease-out";
+				runner.style.offsetDistance=`${Math.min(parseFloat(computed.offsetDistance)+10),25*base-5}%`;
+				runner.style.opacity=.6;
+			
+				store.emit("runner:out",base);
+		})
+	}
 }
 
 // Put the ball (and shadow) back at home plate
@@ -110,7 +128,7 @@ export function resetBall() {
 	shadow.style.left = `${HOME.left}%`;
 	shadow.style.top = `${HOME.top + SHADOW.offsetY}%`;
 	shadow.style.opacity = SHADOW.opacity;
-	shadow.style.transform = 'translate(-50%, -50%)';
+	shadow.style.transform = 'translate(-50%, -50%)';;
 }
 
 // Usage:
@@ -147,7 +165,7 @@ export const hitLocations = {
 	"56": { x: 24.18, y: 42.26, caption: "in the left infield gap" },
 	"56S": { x: 32.16, y: 57.27, caption: "short on the left" },
 	"25": { x: 41, y: 75.24, caption: "short of the second baseman" },
-	"7LD": { x: -10.22, y: 23.94, caption: "in the left cotner" },
+	"7LD": { x: -10.22, y: 23.94, caption: "in the left corner" },
 	"7L": { x: 1.15, y: 36.57, caption: "along the left foul line" },
 	"5": { x: 18.45, y: 45.77, caption: "to third base" },
 	"5S": { x: 27.5, y: 64.01, caption: "short of third base" },
@@ -168,7 +186,14 @@ export const hitLocations = {
 	"6M": { x: 42.69, y: 31.27, caption: "left of second" },
 	"6MS": { x: 44.88, y: 49.14, caption: "left middle infield" },
 	"4M": { x: 57.31, y: 31.27, caption: "right of second" },
-	"4MS": { x: 55.12, y: 49.14, caption: "right middle infield" }
+	"4MS": { x: 55.12, y: 49.14, caption: "right middle infield" },
+	"9LDH": { x: 110.22, y: -10, caption: "down the first base line" },
+	"9DH": { x: 94.6, y: -10, caption: "to deep right" },
+	"89DH": { x: 73.29, y: -10, caption: "to deep right center" },
+	"8DH": { x: 50, y: -10, caption: "to deep center" },
+	"78DH": { x: 26.71, y: -10, caption: "to deep left center" },
+	"7DH": { x: 5.4, y: -10, caption: "to deep left" },
+	"7LDH": { x: -10.22, y: -10, caption: "dowm the left base line" },
 }
 
 const singleHits = {
@@ -960,49 +985,158 @@ const tripleHits = {
 	}]
 }
 
-const hrHits = [
-{
+const hrHits = {
 	"x": [
 	{
 		"hitType": "F",
-		"hitLoc": "7LD",
+		"hitLoc": "7LDH",
 		"p": 1 / 7
 	},
 	{
 		"hitType": "F",
-		"hitLoc": "7D",
+		"hitLoc": "7DH",
 		"p": 2 / 7
 	},
 	{
 		"hitType": "F",
-		"hitLoc": "78D",
+		"hitLoc": "78DH",
 		"p": 3 / 7
 	},
 	{
 		"hitType": "F",
-		"hitLoc": "8D",
+		"hitLoc": "8DH",
 		"p": 4 / 7
 	},
 	{
 		"hitType": "F",
-		"hitLoc": "89D",
+		"hitLoc": "89DH",
 		"p": 5 / 7
 	},
 	{
 		"hitType": "F",
-		"hitLoc": "9D",
+		"hitLoc": "9DH",
 		"p": 6 / 7
 	},
 	{
 		"hitType": "F",
-		"hitLoc": "9LD",
+		"hitLoc": "9LDH",
 		"p": 1
 	}]
-}];
+};
 
 export const hitList = {
 	"1B": singleHits,
 	"2B": doubleHits,
 	"3B": tripleHits,
 	"HR": hrHits,
+}
+
+export const positionHitTypes = {
+	"1B": [
+	{
+		type: "G",
+		p: 0.81
+	},
+	{
+		type: "L",
+		p: 0.86
+	},
+	{
+		type: "F",
+		p: 0.93
+	},
+	{
+		type: "P",
+		p: 1
+	}],
+	"2B": [
+	{
+		type: "G",
+		p: 0.82
+	},
+	{
+		type: "L",
+		p: 0.86
+	},
+	{
+		type: "F",
+		p: 0.93
+	},
+	{
+		type: "P",
+		p: 1
+	}],
+	"3B": [
+	{
+		type: "G",
+		p: 0.84
+	},
+	{
+		type: "L",
+		p: 0.89
+	},
+	{
+		type: "F",
+		p: 0.92
+	},
+	{
+		type: "P",
+		p: 1
+	}],
+	"SS": [
+	{
+		type: "G",
+		p: 0.83
+	},
+	{
+		type: "L",
+		p: 0.86
+	},
+	{
+		type: "F",
+		p: 0.9
+	},
+	{
+		type: "P",
+		p: 1
+	}],
+	"LF": [
+	{
+		type: "L",
+		p: 0.15
+	},
+	{
+		type: "F",
+		p: 0.99
+	},
+	{
+		type: "P",
+		p: 1
+	}],
+	"CF": [
+	{
+		type: "L",
+		p: 0.14
+	},
+	{
+		type: "F",
+		p: 0.99
+	},
+	{
+		type: "P",
+		p: 1
+	}],
+	"RF": [
+	{
+		type: "L",
+		p: 0.15
+	},
+	{
+		type: "F",
+		p: 0.99
+	},
+	{
+		type: "P",
+		p: 1
+	}]
 }

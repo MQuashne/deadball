@@ -1,11 +1,13 @@
-//back from pitcher to roll button won't move 
+// separate specific location field for runners? or, an emitter when the ball animation ends at each location that hides the runner, adds an out and calls a scorebug update. 
+//when a runner is going to be out, add an event listener that removes them from the array when the  appropriate ball transition ends.
 
 import { store } from '../model/store.js'
 import { teams } from '../model/teams.js'
 import { G } from '../model/game.js'
-import { calculateSwingTable, calculateCritHitTable, calculateTable } from '../actions/tables.js'
+import { calculateSwingTable, calculateCritHitTable, calculateTable, errorPositions } from '../actions/tables.js'
 //import {swingTable} from '../model/tables.js'
 import { $n, $t, $c, $a, $cl, on, randInt, hide, show, enable, disable, notifyBox } from '../util.js'
+import { renderRunners, attachRunnerEl } from '../render/game/renderRunners.js'
 
 const pd_map = {
   0: "-D20",
@@ -19,6 +21,19 @@ const pd_map = {
 };
 
 const ADVANCE_BY = { "1B": 1, "2B": 2, "3B": 3, "HR": 4 };
+
+export let homeTeam;
+export let awayTeam;
+export let fieldTeam;
+export let batTeam;
+export let batter;
+export let pitcher;
+
+export function updatePeople() {
+  [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
+  batter = batTeam.lineup.order[batTeam.currentBatterIndex];
+  pitcher = fieldTeam.lineup.pitcher;
+}
 
 
 export function resetField() {
@@ -39,7 +54,19 @@ export function resetField() {
       inProgress: true,
       outs: 0,
       score: [0, 0],
-      runners: [],
+      runners: [
+        /*{
+                location: 1,
+                player: G.game.opponent.lineup.order[5]
+              }, {
+                location: 2,
+                player: G.game.opponent.lineup.order[7]
+              },
+              {
+                location: 3,
+                player: G.game.opponent.lineup.order[6]
+              }*/
+      ],
       scoreboard: [
         [
           { hits: 0, runs: 0, errors: 0 },
@@ -175,7 +202,6 @@ function addBatterInning(inn) {
 
 export function buildPitchDie(pitcher) {
   const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  //const pitcher = fieldTeam.lineup.pitcher;
   
   //pitcher will have stats bu inning,
   pitcher.tempPdValue = pitcher.pdValue;
@@ -201,10 +227,16 @@ export function buildPitchDie(pitcher) {
 export function batterUp() {
   const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
   const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
-  G.game.runners.push({
-    player: batter,
-    location: 0
-  });
+  store.update((state) => {
+    const runnerObj = {
+      player: batter,
+      location: 0,
+      out: false
+    }
+    attachRunnerEl(runnerObj);
+    state.game.runners.push(runnerObj);
+  })
+  G.game.fielder = {};
 }
 
 export function buildBatterSkill(batter) {
@@ -222,7 +254,7 @@ export function buildBatterSkill(batter) {
 
 export function nextBatter() {
   const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-
+  
   batTeam.currentBatterIndex = batTeam.currentBatterIndex === 8 ? 0 : batTeam.currentBatterIndex + 1;
   batterUp();
   changeMode("roll");
@@ -233,22 +265,39 @@ export function nextBatter() {
 // RUNNER ADVANCEMENT
 //=============================
 
+//Pass runadvance as [#,#,#,#] for B, 1, 2, 3. If value is negative that means they are out before reaching that base. if the value is an integer then it applies to all except the better.
 export function advanceRunners(lastPlay, runAdvance = null) {
-  store.update((state) => {
-    const runners = state.game.runners;
-    const batter = runners.find(r => r.location === 0);
+  
+  if (Array.isArray(lastPlay)) {
+    advanceIndividual(lastPlay);
+  } else {
+    store.update((state) => {
+      const runners = state.game.runners;
+      const batter = runners.find(r => r.location === 0);
+      if (lastPlay === "BB") {
+        advanceOnWalk(runners, batter);
+      } else if (lastPlay === "SAC") {
+        advanceOnSac(runners);
+      } else {
+        //It's a hit
+        advanceOnHit(state, runners, lastPlay, runAdvance);
+      }
+    }, [
+      ["runners:advanced", { lastPlay }]
+    ]);
+  }
+}
+
+function advanceIndividual(moves) {
+  for (let i = 0; i < 4; i++) {
+    const runner = G.game.runners.find(r => r.location === (3 - i));
     
-    if (lastPlay === "BB") {
-      advanceOnWalk(runners, batter);
-    } else if (lastPlay === "SAC") {
-      advanceOnSac(runners);
-    } else {
-      //It's a hit or we're in running mode 
-      advanceOnHit(state, runners, lastPlay, runAdvance);
+    if (runner) {
+      runner.location += Math.abs(moves[3 - i]);
+      runner.out = moves[3 - i] < 0;
     }
-  }, [
-    ["runners:advanced", { lastPlay }]
-  ]);
+  }
+  //renderRunners();
 }
 
 function advanceOnWalk(runners, batter) {
@@ -267,16 +316,35 @@ function advanceOnWalk(runners, batter) {
 }
 
 function advanceOnSac(runners) {
-  if (runners.length === 1) {
-    //playerOut(getBatter())
-  } else {
-    if (G.game.outs < 2) {
-      runners.forEach((r) => {
-        if (r.location > 0) r.location++;
-      });
-    }
-    // setTimeout(() => playerOut(getBatter()), 1200);
+  const batter = runners.find(r => r.location === 0);
+  const FB = runners.find(r => r.location === 1);
+  const SB = runners.find(r => r.location === 2);
+  const TB = runners.find(r => r.location === 3);
+  switch (G.game.fielder.fieldPos) {
+    case "SS":
+    case "3B":
+      if (!SB && FB) {
+        FB.location++;
+      }
+      break;
+    case "1B":
+    case "2B":
+      runners.forEach(r => r.location++);
+      break;
+    case "LF":
+    case "RF":
+    case "CF":
+      if (TB) {
+        TB.location++;
+      }
+      if (SB) {
+        SB.location++;
+      }
+      break;
+    default:
+      break;
   }
+  playerOut(batter.player);
 }
 
 
@@ -314,19 +382,20 @@ export function runScored(runner) {
 
 
 export function playerOut(outPlayer) {
+  console.log(outPlayer)
   const runnerIndex = G.game.runners.findIndex(r => r.player === outPlayer);
   const runnerLocation = G.game.runners[runnerIndex].location;
+  console.log(runnerLocation)
   store.update(state => {
     state.game.runners.splice(runnerIndex, 1);
     state.game.outs++;
   }, ["player:out", outPlayer]);
-  if (runnerLocation === 0) {
-    store.emit("batter:out", outPlayer);
-    if (G.game.outs <= 3) {
-      //nextBatter();
-      changeProcess("endAB");
-    }
+  
+  if (G.game.outs <= 3) {
+    //nextBatter();
+    changeProcess("endAB");
   }
+  
   if (G.game.outs >= 3) {
     //endOffHalf();
   }
@@ -368,7 +437,7 @@ export function processSwingOutcome(roll) {
   const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
   const mss = roll[0] + roll[1] + (fieldTeam.lineup.pitcher.tempPdValue > 3 ? 1 : -1) * roll[2];
   const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
-  const swingTable = calculateSwingTable(batter);
+  const swingTable = calculateTable["swing"]();
   const outcome = swingTable.find(res => res.min <= mss & res.max >= mss).code;
   
   store.update((state) => {
@@ -376,9 +445,29 @@ export function processSwingOutcome(roll) {
     state.game.roll = roll;
     state.game.result = mss;
     state.game.outcome = outcome;
-    changeProcess(outcome);
+    
+    switch (outcome) {
+      case "hit":
+      case "critHit":
+        changeProcess(state.game.outcome);
+        break;
+      case "walk":
+        advanceRunners("BB");
+        changeProcess("endAB");
+        break;
+      case "sac":
+        if (G.game.outs <= 1) {
+          state.game.fielder = fieldTeam.lineup.order.find((f) => f.fieldPos === errorPositions[mss % 10]);
+          advanceRunners("SAC");
+        }
+        break;
+      case "error":
+        state.game.fielder = fieldTeam.lineup.order.find((f) => f.fieldPos === errorPositions[mss % 10]);
+        changeProcess("error");
+        break
+    }
   }, [
-    [`process:${outcome}`],
+    [`process:${G.game.outcome}`],
     [`swing:outcome`]
   ]);
 }
@@ -388,7 +477,7 @@ export function processSwingOutcome(roll) {
 export function processHitOutcome(roll) {
   const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
   const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
-  const resultTable = calculateTable[G.game.process](batter);
+  const resultTable = calculateTable[G.game.process]();
   const resultRow = resultTable.find(res => res.min <= roll[0] & res.max >= roll[0]);
   
   if (resultRow.code !== "def") {
@@ -403,6 +492,8 @@ export function processHitOutcome(roll) {
     if (resultRow.def) {
       state.game.fielder = fieldTeam.lineup.order.find((f) => f.fieldPos === resultRow.def);
       state.game.runAdvance = resultRow.runAdvance;
+    } else {
+      state.game.fielder = {};
     }
     changeProcess(resultRow.code);
   }, [
@@ -414,15 +505,15 @@ export function processHitOutcome(roll) {
 export function processDefOutcome(roll) {
   const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
   const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
-  const resultTable = calculateTable[G.game.process](G.game.fielder,G.game.outcome,G.game.runAdvance);
+  const resultTable = calculateTable[G.game.process]();
   const resultRow = resultTable.find(res => res.min <= roll[0] & res.max >= roll[0]);
   
   store.update((state) => {
-      state.game.lastProcess = G.game.process;
-      state.game.roll = roll;
-      state.game.result = roll[0];
-      state.game.lastStat = state.game.outcome
-      state.game.outcome = resultRow.stat;
+    state.game.lastProcess = G.game.process;
+    state.game.roll = roll;
+    state.game.result = roll[0];
+    state.game.lastStat = state.game.outcome
+    state.game.outcome = resultRow.stat;
   });
   
   if (resultRow.stat !== "out") {
@@ -431,9 +522,44 @@ export function processDefOutcome(roll) {
   } else {
     playerOut(batter);
   }
-  
 }
 
+
+
+export function processOutResult(roll) {
+  //COMING FROM SWING TABLE
+  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
+  const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
+  const resultTable = calculateTable[G.game.process]();
+  const resultRow = resultTable.find(res => res.min <= roll[0] & res.max >= roll[0]);
+  //could go to error, sac, fc, out, critOut
+}
+
+export function processErrorResult(roll) {
+  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
+  const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
+  const resultTable = calculateTable[G.game.process]();
+  const resultRow = resultTable.find(res => res.min <= roll[0] & res.max >= roll[0]);
+  
+  store.update((state) => {
+    state.game.lastProcess = G.game.process;
+    state.game.roll = roll;
+    state.game.result = roll[0];
+    state.game.outcome = resultRow.stat;
+  });
+  
+  if (resultRow.stat !== "errorOut") {
+    advanceRunners("1B", 1);
+    changeProcess(resultRow.code);
+  } else {
+    advanceRunners([-1, 0, 0, 0]);
+    changeProcess("endAB");
+    //playerOut(batter);
+  }
+  //When the result of the swing is possible error, check the out table for a fielder (0 and 1 are SS, 2 is 2B). Roll for defense, need updated defense table and functions?
+  
+  //single table with 2 possible outcomes, change based on great/poor defender
+}
 
 
 function getTeams() {
@@ -444,6 +570,11 @@ function getTeams() {
   return [homeTeam, awayTeam, fieldTeam, batTeam]
 }
 
+const runnerMovement = {
+  "1B": [1, 1, 1, 1],
+  "2B": [2, 2, 2, 2],
+  "3B": [3, 3, 3, 3]
+}
 /* PITCH DIE ADJUSTMENTS
 Handed: +1 up to d12 for sp, d20 for rp
 

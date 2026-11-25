@@ -1,17 +1,21 @@
 import { $n, $t, $c, $a, $cl, on, randInt, hide, show, enable, disable, notifyBox } from '../util.js'
 //import { modal } from '../main.js'
 import { G } from '../model/game.js'
-import { valueFromHit, hitFromValue, hits, positions, defaultSwingTable, defaultHitTable, defaultCritHitTable, defaultDefenseTable } from '../model/tables.js'
+import { valueFromHit, hitFromValue, hits, positions, defaultSwingTable, defaultHitTable, defaultCritHitTable, defaultDefenseTable, defaultErrorTable, defaultOutTable } from '../model/tables.js'
 
 export const calculateTable = {
-  swing: (batter) => calculateSwingTable(batter),
-  critHit: (batter) => calculateCritHitTable(batter),
-  hit: (batter) => calculateHitTable(batter),
-  def: (fielder, stat, runAdvance) => calculateDefenseTable(fielder,stat,runAdvance),
+  swing: () => calculateSwingTable(),
+  critHit: () => calculateCritHitTable(),
+  hit: () => calculateHitTable(),
+  def: () => calculateDefenseTable(),
+  error: () => calculateErrorTable()
 }
 
-export function calculateSwingTable(batter) {
+export function calculateSwingTable() {
   const swingTable = structuredClone(defaultSwingTable);
+  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
+  const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
+  
   swingTable[3].max = batter.tempBT;
   swingTable[4].min = batter.tempBT + 1;
   swingTable[4].max = batter.tempOBT;
@@ -23,8 +27,11 @@ export function calculateSwingTable(batter) {
 
 
 
-export function calculateCritHitTable(batter) {
+export function calculateCritHitTable() {
   const critHitTable = structuredClone(defaultCritHitTable);
+  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
+  const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
+  
   const pwrAdd = batter.P === "P++" ? 2 : batter.P === "P+" ? 1 : null;
   
   if (pwrAdd) {
@@ -42,7 +49,9 @@ export function calculateCritHitTable(batter) {
   return critHitTable;
 }
 
-export function calculateHitTable(batter) {
+export function calculateHitTable() {
+  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
+const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
   const hitTable = structuredClone(defaultHitTable);
   const pwrMap = {
     "P++": 2,
@@ -81,8 +90,11 @@ export function calculateHitTable(batter) {
   return hitTable
 }
 
-export function calculateDefenseTable(fielder, stat, runAdvance) {
+export function calculateDefenseTable() {
   //console.log(stat + "CDT")
+  const fielder = G.game.fielder;
+  const stat = G.game.lastStat;
+  const runAdvance = G.game.runAdvance;
   const defenseTable = structuredClone(defaultDefenseTable);
   const defAdd = fielder.D === "D+" ? 1 : fielder.D === "D-" ? -1 : 0;
   defenseTable[0].stat = stat;
@@ -109,4 +121,53 @@ export function calculateDefenseTable(fielder, stat, runAdvance) {
     defenseTable[defenseTable.length - 1].max = 12;
   }
   return defenseTable
+}
+
+export function calculateErrorTable() {
+  const fielder = G.game.fielder
+  const errorTable = structuredClone(defaultErrorTable);
+  const defAdd = fielder.D === "D+" ? 1 : fielder.D === "D-" ? -1 : 0;
+  
+  if (defAdd) {
+    errorTable.forEach((row) => {
+      row.min -= defAdd;
+      row.max -= defAdd;
+    });
+    errorTable[0].min = 1;
+    errorTable[errorTable.length - 1].max = 12;
+  }
+  return errorTable
+}
+
+export function calculateOutTable(pitcher) {
+  const outTable = structuredClone(defaultOutTable);
+  
+  if (pitcher.K === "K+") {
+    outTable["3"] = { digit: 1, def: "", outcome: "Strikeout - ꓘ", code: "endAB", stat: "ꓘ" };
+  }
+  if (pitcher.GB === "GB+") {
+    outTable["1"] = { def: "SS", outcome: "Out", code: "endAB", stat: "" };
+  }
+  return outTable;
+}
+
+export const errorPositions = {
+  "0": "SS",
+  "1": "SS",
+  "2": "2B",
+  "3": "1B",
+  "4": "2B",
+  "5": "3B",
+  "6": "SS",
+  "7": "LF",
+  "8": "CF",
+  "9": "RF"
+}
+
+function getTeams() {
+  const homeTeam = G.game.home ? G.thisTeam : G.game.opponent;
+  const awayTeam = G.game.home ? G.game.opponent : G.thisTeam;
+  const fieldTeam = ((G.game.home && G.game.half === 1) || (G.game.away && G.game.half === 2)) ? G.thisTeam : G.game.opponent;
+  const batTeam = fieldTeam === G.thisTeam ? G.game.opponent : G.thisTeam;
+  return [homeTeam, awayTeam, fieldTeam, batTeam]
 }
