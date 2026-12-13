@@ -22,7 +22,7 @@ import Modal from './render/modal.js'
 import {renderStart} from './render/renderStart.js'
 */
 
-import { $n, $t, $c, $a, $cl, on, randInt, findKey } from '../util.js'
+import { $n, $t, $c, $a, $cl, on, randInt, findKey } from './util.js'
 
 
 
