@@ -1,11 +1,3 @@
-//need an initial swing render state
-
-//then each subsequent button will do the next roll and show the next card at the same time
-
-
-
-
-
 import { $n, $t, $c, $a, $cl, on, randInt, hide, show, enable, disable, notifyBox, randFrom } from '../util.js'
 //import { modal } from '../main.js'
 import { G } from '../model/game.js'
@@ -16,20 +8,27 @@ import { DICE } from '../dice/dice.js'
 import { teams } from '../model/teams.js'
 import { teamUnis, teamNames, leagueNames, evergreenJerseys } from '../dice/assets/teamColors.js'
 //import { swingTable } from '../model/tables.js'
-import { buildPitchDie, buildBatterSkill, batterUp, advanceRunners, processSwingOutcome, processHitOutcome, processDefOutcome, nextBatter, runScored, processErrorResult, playerOut } from '../actions/game.js'
+import { buildPitchDie, buildBatterSkill, buildFielders, batterUp, advanceRunners, processSwingOutcome, processHitOutcome, processDefOutcome, nextBatter, runScored, processErrorResult, playerOut, getFielderByPosition, getRunnerByLocation, inningChange } from '../actions/game.js'
 import { calculateTable, errorPositions } from '../actions/tables.js'
+import { PlayText } from './pbp.js'
 import { renderTable } from './renderTables.js'
-import { animateHit, resetBall, positions, ballAnim, hitList, hitLocations, HIT_TYPES, positionHitTypes, animateThrow } from '././animateHit.js'
+import { animateHit, resetBall, positions, ballAnim, hitList, hitLocations, HIT_TYPES, positionHitTypes, animateThrow, locations } from './hits/animateHit.js'
 import { hits } from '../model/tables.js'
-import { homeTeam, awayTeam, fieldTeam, batTeam, batter, pitcher, updatePeople } from '../../actions/game.js';
+import { homeTeam, awayTeam, fieldTeam, batTeam, batter, pitcher, updatePeople } from '../actions/game.js';
+import { lookupInSheet } from './renderStatBox.js'
+import { playSacrifice } from './hits/sacrifice.js';
+import { playHit } from './hits/hit.js';
+import { playOut } from './hits/out.js';
+import { playError } from './hits/error.js'
+import { playDp } from './hits/dp.js'
+import { playFc } from './hits/fc.js';
 
-
-
-import {renderSideColors} from './game/renderSideColors.js'
-import {renderScorebar} from './game/renderScorebar.js'
-import {renderPitcher} from './game/renderPitcher.js'
-import {renderFielders} from './game/renderFielders.js'
-import {renderRunners} from './game/renderRunners.js'
+import { renderSideColors } from './game/renderSideColors.js'
+import { renderScorebar } from './game/renderScorebar.js'
+import { renderPitcher } from './game/renderPitcher.js'
+import { renderBatter } from './game/renderBatter.js'
+//import { renderFielders } from './game/renderFielders.js'
+import { renderRunners } from './game/renderRunners.js'
 
 //=============================
 // DOM AND CONSTANTS
@@ -42,11 +41,13 @@ import {renderRunners} from './game/renderRunners.js'
 const pitcherSurface = $t('pitcher-surface');
 const runnerLayer = $t("runners");
 const fielderLayer = $t("fielders");
+const fieldBox = $t("field-box");
 
 const gameRoller = $t("gameRoller");
 export const box = new DICE.dice_box(gameRoller);
 
 const hrButton = $t('hr-btn');
+const sacButton = $t("sac-btn");
 const mainRollBtn = $t("main-roll-btn");
 const continueBtn = $t("continue-btn");
 
@@ -63,6 +64,8 @@ const rollResultText = $t("roll-result-text");
 const nowTable = $t("table-box-now");
 
 const ball = $t("ball");
+
+const popup = $t("popup-box")
 
 const trait_map = {
   "P+": "Power Hitter",
@@ -108,7 +111,10 @@ const roll_text_map = {
   injury: "INJURY",
   endAB: "NEXT BATTER",
   critHit: "CRIT HIT ROLL",
-  error: "OUTCOME ROLL"
+  error: "OUTCOME ROLL",
+  close: "OUTCOME ROLL",
+  endInning: "NEXT INNING",
+  out: "NEXT BATTER"
 }
 
 const outcome_map = {
@@ -116,10 +122,9 @@ const outcome_map = {
   critHit: (roll) => processHitOutcome(roll),
   hit: (roll) => processHitOutcome(roll),
   def: (roll) => processDefOutcome(roll),
-  error: (roll) => processErrorResult(roll)
+  close: (roll) => processErrorResult(roll)
 }
 
-let activeTransitions = 0;
 let chooseHit;
 
 
@@ -148,13 +153,19 @@ export function initBoard() {
   });
   ro.observe(runnerLayer);
   
+  const mainOverlay = $t("main-overlay")
+  on(mainOverlay, "click", () => {
+    mainOverlay.classList.add("hidden");
+    mainOverlay.replaceChildren();
+    mainOverlay.classList.remove("clear");
+    hide(popup);
+  });
+  
   on(hrButton, "click", () => console.log(G));
-  on($t("3b-btn"), "click", () => {
-    moveFielders();
-  })
+  on($t("3b-btn"), "click", () => {})
   on($t("2b-btn"), "click", () => {
-    G.game.runners[0].el.remove();
-  })
+    G.game.fielders[3].move(50, 50);
+  });
   
   store.on("runner:out", (rloc) => {
     console.log(rloc);
@@ -162,97 +173,99 @@ export function initBoard() {
   
   
   on(mainRollBtn, 'click', () => {
-    box.clear();
-    if (G.game.process === "endAB") {
-      nextBatter();
-      return;
-    }
-    box.start_throw(() => {
-      hide([...$a("roll-el")]);
-      
-      // hide(rollCalc);
-      //  hide(rollResultText);
-      if (G.game.process === "swing") {
-        //const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-        //const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
-        const d100 = Math.floor(batter.tempBT / 10);
-        const d10 = batter.tempBT - (d100 * 10) - 3
-        return [d100, d10, 1];
-      } else if (G.game.process === "def") {
-        nextTableTab.click();
-        //return [12];
-      } else {
-        nextTableTab.click();
-        return [6];
+      box.clear();
+      if (G.game.process === "endAB") {
+        nextBatter();
+        return;
       }
-      
-    }, (notation) => outcome_map[G.game.process](notation.result));
+      if (G.game.process === "endInning") {
+        inningChange();
+        return;
+      }
+      box.start_throw(() => {
+          hide([...$a("roll-el")]);
+          if (G.game.process === "swing") {
+            const d100 = 4; //Math.floor(batter.tempOBT / 10);
+            const d10 = randInt(1, 1);
+            const dPd = randInt(1, 1);
+          return [d100, d10, dPd];
+        } else if (G.game.process === "def") {
+          nextTableTab.click();
+          //return [1];
+        } else {
+          nextTableTab.click();
+          //return [9];
+        }
+      }, (notation) => outcome_map[G.game.process](notation.result));
   });
-  
-  on(nextTableTab, 'click', () => {
-    hide(nowTableBox);
-    nowTableTab.classList.add("inactive");
-    show(nextTableBox);
-    nextTableTab.classList.remove("inactive");
-  });
-  
-  on(nowTableTab, 'click', () => {
-    hide(nextTableBox);
-    nextTableTab.classList.add("inactive");
-    show(nowTableBox);
-    nowTableTab.classList.remove("inactive");
-  });
-  
-  
-  //RUNNER EVENT LISTENERS
-  on(runnerLayer, "transitionend", (event) => {
-    activeTransitions--;
-    const runner = G.game.runners.find((r) => r.player.personId === event.target.dataset.pid);
-    if (activeTransitions === 0) {
-      mainRollBtn.textContent = "Next Batter"
-      show(mainRollBtn);
-    }
-    if (event.target.dataset.location >= "4") {
-      runScored(runner);
-      notifyBox.close();
-      notifyBox.show(`${runner.player.first[0]}. ${runner.player.last} scores!`.toUpperCase(), 3500);
-    }
-  });
-  
-  on(runnerLayer, "transitionstart", (event) => {
-    hide(mainRollBtn);
-    activeTransitions++;
-  })
-  
-  on(pitcherSurface, "click", (event) => {
-    const stat = event.target.closest('.popup');
-    if (!stat) return;
-    console.log(stat.getBoundingClientRect());
-  })
-  
-  
-  //Subscribers
-  store.on("process:changed", () => {
-    renderBoard();
-  })
-  
-  store.on("run:scored", () => {
-    renderScorebug();
-  })
-  
-  
-  //Start Game (temp)
-  batterUp();
+
+on(sacButton, "click", () => {
+  box.start_throw(() => {
+    hide([...$a("roll-el")]);
+    return [4, 5, 1];
+  }, (notation) => outcome_map[G.game.process](notation.result));
+});
+
+on(nextTableTab, 'click', () => {
+  hide(nowTableBox);
+  nowTableTab.classList.add("inactive");
+  show(nextTableBox);
+  nextTableTab.classList.remove("inactive");
+});
+
+on(nowTableTab, 'click', () => {
+  hide(nextTableBox);
+  nextTableTab.classList.add("inactive");
+  show(nowTableBox);
+  nowTableTab.classList.remove("inactive");
+});
+
+
+
+
+/*on(fieldBox, "click", (event) => {
+  const fld = event.target.closest('.fielder');
+  if (!fld) {
+    const rnr = event.target.closest('.runner');
+    if (!rnr) return;
+    console.log(rnr)
+  };
+  if (fld) {
+    console.log(fld)
+  }
+})
+*/
+
+
+//Subscribers
+store.on("process:changed", () => {
+  renderBoard();
+})
+
+
+store.on("run:scored", (runner) => {
+  notifyBox.close();
+  notifyBox.show(`${runner.first[0]}. ${runner.last} scores!`.toUpperCase(), 3500);
+  renderScorebar();
+})
+
+
+store.on("player:out", (runner) => {
+  renderScorebar();
+})
+
+
+//Start Game (temp)
+updatePeople();
+buildFielders();
+batterUp();
 }
 
 
-
 function renderRoller() {
-  //const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  
-  //mainRollBtn.textContent = roll_text_map[`${G.game.process}`];
-  renderRoll();
+  if (G.game.process !== "endAB") renderRoll();
   if (G.game.process !== "swing") {
+    console.log(G.game.process)
     renderOutcome();
   } else {
     hide([...$a("roll-el")]);
@@ -266,8 +279,6 @@ function renderRoller() {
 
 
 function renderRoll() {
-  //const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  //const pitcher = fieldTeam.lineup.pitcher;
   show($t("main-roll-btn"));
   switch (G.game.process) {
     case "swing":
@@ -280,7 +291,7 @@ function renderRoll() {
       box.setPalettes([batTeam.uni]);
       break;
     case "def":
-    case "error":
+    case "close":
       box.setDice(`1d12`);
       box.setPalettes([fieldTeam.uni]);
       break;
@@ -297,29 +308,38 @@ function renderRoll() {
 
 
 
-function renderOutcome() {
- // const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  //const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
+async function renderOutcome() {
+  if (G.game.process === "endInning") {
+    mainRollBtn.textContent = "NEXT INNING";
+    show(mainRollBtn);
+    return;
+  }
   const roll = G.game.roll;
-  
-  
+  let resultRow
   //GET THE TABLE AND RESULT ROW 
   const resultTable = calculateTable[G.game.lastProcess]();
-  const resultRow = resultTable.find(res => res.min <= G.game.result & res.max >= G.game.result);
-  //SHOW CALCULATION FOR SWING ROLL
+  if (G.game.outcome !== "gidp") {
+    
+    resultRow = resultTable.find(res => res.min <= G.game.result & res.max >= G.game.result);
+  } else {
+    
+    resultRow = { outcome: "DOUBLE PLAY" };
+  }
+  
+  //SHOW MSS CALCULATION FOR SWING ROLL
   if (G.game.lastProcess === "swing") {
     rollCalc.textContent = `MSS: ${roll[0]} + ${roll[1]} ${fieldTeam.lineup.pitcher.tempPdValue>3 ? "+" : "-"} ${roll[2]} = ${G.game.result}`;
-    show(rollCalc);
   } else {
-    hide(rollCalc);
+    rollCalc.textContent = "";
   }
+  show(rollCalc);
   
   //MAIN RESULT TEXT ON ROLLER
   if (G.game.process === "def") {
     rollResultText.textContent = `Hit to ${resultRow.def} (${resultRow.outcome})`;
-  } else if (G.game.process === "error") {
-    rollResultText.textContent = `CLOSE PLAY TO  ${G.game.fielder.fieldPos}`;
-    setTimeout(() => { notifyBox.show(`${batter.first[0]}. ${batter.last} hits it to ${G.game.fielder.first[0]}. ${G.game.fielder.last} at ${G.game.fielder.fieldPos}...`, 4000) }, 1000);
+  } else if (G.game.process === "close") {
+    rollResultText.textContent = `Close play TO  ${G.game.fielder.position}`;
+    //setTimeout(() => { notifyBox.show(`${batter.first[0]}. ${batter.last} hits it to ${G.game.fielder.player.first[0]}. ${G.game.fielder.player.last} at ${G.game.fielder.position}...`, 4000) }, 1000);
   } else {
     rollResultText.textContent = resultRow.outcome.toUpperCase();
   }
@@ -332,68 +352,58 @@ function renderOutcome() {
   
   //Ball animation 
   
-  if (G.game.lastProcess !== "error") {
+  if (G.game.lastProcess !== "close") {
     resetBall();
   }
   if (G.game.process === "endAB") {
-    if (G.game.outcome === "out" || G.game.outcome === "sac") {
-      animateHit(positions[G.game.fielder.fieldPos].x, positions[G.game.fielder.fieldPos].y, positionHitTypes[G.game.fielder.fieldPos].find(h => h.p >= Math.random()));
-      /*ballAnim.finished.then(() => {
-        setTimeout(() => { animateHit(positions["1B"].x, positions["1B"].y, "L") }, 250);
-      })*/
-    } else if (G.game.outcome === "errorOut") {
-      animateThrow(1, true);
-    } else if (G.game.outcome === "error") {
-      animateHit(125, 50, "L");
-      
-    } else if (G.game.outcome !== "walk" && G.game.outcome !== "error") {
-      chooseHit = hitList[resultRow.stat][G.game.fielder.fieldPos ? G.game.fielder.fieldPos : "x"].find(h => h.p >= Math.random());
-      const hitCoords = hitLocations[chooseHit.hitLoc];
-      setTimeout(() => { notifyBox.show(`${hits[resultRow.stat].text.toUpperCase()} ON A ${HIT_TYPES[chooseHit.hitType].caption.toUpperCase() } ${hitLocations[chooseHit.hitLoc].caption.toUpperCase() }`, 4000) }, 1000);
-      animateHit(hitCoords.x, hitCoords.y, chooseHit.hitType);
+    console.log(G.game.outcome)
+    switch (G.game.outcome) {
+      case "sac":
+        playSacrifice(G.game.fielder.position);
+        break;
+      case "fc":
+        playFc(G.game.fielder.position)
+        break;
+      case "out":
+      case "closeOut":
+        console.log(G.game.outcome);
+        console.log(resultRow)
+        if (!G.game.fielder) {
+          renderStrikeout(G.game.outType);
+        } else {
+          //TODO: This won't work on a strikeout
+          playOut(G.game.fielder.position);
+        }
+        break;
+      case "gidp":
+        playDp(G.game.fielder.position)
+      case "close":
+        //hit with errant throw
+        break;
+      case "walk":
+        G.game.runners.map(r => {
+          r.moveTo();
+          if (r.location >= 4) r.score();
+        });
+        break;
+      case "error":
+        playError(G.game.fielder.position);
+        break;
+      default:
+      console.log(G.game.fielder)
+        playHit(resultRow.stat, G.game.fielder.fieldPos);
     }
-  }
-  else if (G.game.process === "error") {
+  } else if (G.game.process === "error") {
     chooseHit = hitList["1B"][G.game.fielder.fieldPos].find(h => h.p >= Math.random());
-    console.log(chooseHit);
     const hitLoc = hitLocations[chooseHit.hitLoc];
     animateHit(hitLoc.x, hitLoc.y, chooseHit.hitType);
-    const fielderEl = $t(`field-${G.game.fielder.fieldPos}`);
-    fielderEl.style.left=`${hitLoc.x}%`;
-    fielderEl.style.top=`${hitLoc.y}%`;
+    getFielderByPosition(G.game.fielder.fieldPos).move(hitLoc.x, hitLoc.y);
   }
-  ball.classList.remove("hidden");
-}
-
-
-
-function renderBatter() {
-  //const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  //const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
-  //const pitcher = fieldTeam.lineup.pitcher;
-  
-  buildBatterSkill(batter);
-  $t("batter-last").textContent = batter.last;
-  $t("batter-first").textContent = batter.first;
-  $t("bat-logo").src = `public/assets/logos/${batTeam.tpLogo}.svg`;
-  $t("batter-num").textContent = `#${batter.num}`;
-  $t("batter-pos").textContent = batter.fieldPos;
-  $t("batter-hand").textContent = batter.hand;
-  $t("bt-value").textContent = batter.tempBT;
-  $t("obt-value").textContent = batter.tempOBT;
-  $t("bt-old").textContent = batter.BT === batter.tempBT ? "" : batter.BT;
-  $t("obt-old").textContent = batter.OBT === batter.tempOBT ? "" : batter.OBT;
-  $t("batter-traits").replaceChildren();
-  batter.traitsLong.forEach((tr) => {
-    const trait = $n("div", "stat-trait", $t("batter-traits"));
-    trait.textContent = [tr];
-  });
 }
 
 
 
 function renderBoardLineup() {
-  //const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
   for (let i = 1; i <= 9; i++) {
     const lineupEl = document.querySelector(`.board-lineup-name[data-order="${i}"]`);
     lineupEl.textContent = `${batTeam.lineup.order[i - 1].last} • ${batTeam.lineup.order[i - 1].hand}`;
@@ -408,9 +418,6 @@ function renderBoardLineup() {
 
 
 function renderResultTable(result = null) {
-  //const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  //const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
-  //const pitcher = fieldTeam.lineup.pitcher;
   
   function updateTables(nowTabName, nowTabTable, nextTabName = null, nextTabTable = null) {
     $t('table-box-now').replaceChildren(nowTabTable);
@@ -466,74 +473,27 @@ export function renderBoard() {
   renderSideColors();
   renderScorebar();
   renderPitcher();
-  renderFielders();
-  renderRunners();
   renderRoller();
-  renderBatter();
-  renderBoardLineup();
-  renderResultTable();
-}
-
-
-
-
-
-
-function moveFielders() {
-  const fielders = $a("fielder");
-  const boxWidth = parseFloat(window.getComputedStyle($t("fielders")).width);
-  const speed = 6 / 42;
-  const moveTo = [
-  {
-    left: 59.729,
-    top: 55.449
-  },
-  {
-    left: 59.156,
-    top: 88.534
-  },
-  {
-    left: 77.469,
-    top: 59.456
-  },
-  {
-    left: 50,
-    top: 31.294
-  },
-  {
-    left: 26.423,
-    top: 48.237
-  },
-  {
-    left: 24.019,
-    top: 24.654
-  },
-  {
-    left: 8.339,
-    top: 12.977
-  },
-  {
-    left: 33.748,
-    top: 9.085
-  },
-  {
-    left: 85.938,
-    top: 30.836
-  }, ]
-  for (let i = 0; i < 9; i++) {
+  if (G.game.process !== "endAB" && G.game.process !== "endInning") {
+    renderRunners();
+  }
+  if (G.game.process !== "endInning") {
     
-    const startLeft = parseFloat(window.getComputedStyle(fielders[i]).left) * 100 / boxWidth;
-    const startTop = parseFloat(window.getComputedStyle(fielders[i]).top) * 100 / boxWidth;
-    const dist = Math.sqrt((startLeft - moveTo[i].left) ** 2 + (startTop - moveTo[i].top) ** 2);
-    console.log((startLeft - moveTo[i].left) ** 2);
-    fielders[i].style.transition = `all ${speed * dist*(1+(Math.random()-.5)/5)}s ease-out`;
-    fielders[i].style.left = `${moveTo[i].left}%`;
-    fielders[i].style.top = `${moveTo[i].top}%`;
+    renderBatter();
+    renderBoardLineup();
+    renderResultTable();
   }
 }
 
-
-
+function renderStrikeout(ver) {
+  const outBatter = getRunnerByLocation(0);
+  if (ver === "ꓘ") {
+    const message = new PlayText(`${outBatter.player.name} called out on strikes.`);
+  } else {
+    const message = new PlayText(`${outBatter.player.name} strikes out swinging.`);
+  }
+  outBatter.recordOut();
+}
 
 /*
 //STARTING
@@ -1435,3 +1395,5 @@ function showDueUp() {
   show(dueUp);
 }
 */
+
+//

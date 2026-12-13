@@ -2,19 +2,26 @@ import { $n, $t, $c, $a, $cl, on, randInt, hide, show, enable, disable, notifyBo
 //import { modal } from '../main.js'
 import { G } from '../model/game.js'
 import { valueFromHit, hitFromValue, hits, positions, defaultSwingTable, defaultHitTable, defaultCritHitTable, defaultDefenseTable, defaultErrorTable, defaultOutTable } from '../model/tables.js'
+import {getFielderByPosition, getRunnerByLocation } from './game.js';
 
 export const calculateTable = {
   swing: () => calculateSwingTable(),
   critHit: () => calculateCritHitTable(),
   hit: () => calculateHitTable(),
   def: () => calculateDefenseTable(),
-  error: () => calculateErrorTable()
+  close: () => calculateErrorTable(),
+  out: (pitcher, outcome) => calculateOutTable(pitcher, outcome)
 }
 
 export function calculateSwingTable() {
   const swingTable = structuredClone(defaultSwingTable);
   const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
   const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
+  const runnerOnFirst = getRunnerByLocation(1) !== undefined;
+  const runnerOnLeft = (getRunnerByLocation(2) !== undefined || getRunnerByLocation(3) !== undefined);
+  const anyOn = (runnerOnFirst || runnerOnLeft);
+  
+ 
   
   swingTable[3].max = batter.tempBT;
   swingTable[4].min = batter.tempBT + 1;
@@ -22,6 +29,21 @@ export function calculateSwingTable() {
   swingTable[5].min = batter.tempOBT + 1;
   swingTable[5].max = batter.tempOBT + 5;
   swingTable[6].min = batter.tempOBT + 6;
+  
+  if (!anyOn) {
+    swingTable[8].min = batter.tempOBT + 6;
+    swingTable.splice(6,2);
+  } else if (!runnerOnFirst) {
+    swingTable[8].min = 50;
+    swingTable.splice(7,1);
+  }
+  
+  //remove sacrifice if nobody on base: out
+  //remove fc if nobody on base: out
+  //fc is sacrifice if runners on 2nd or 3rd but not 1st
+  
+  
+  
   return swingTable;
 }
 
@@ -42,8 +64,8 @@ export function calculateCritHitTable() {
   }
   
   if (batter.S === "S+") {
-    critHitTable.splice(0, 0, { min: 1, max: 1, def: "", runAdvance: 3, stat: "3B", outcome: "Triple" });
-    critHitTable.splice(1, 0, { min: 2, max: 2, def: "", runAdvance: 3, stat: "HR", outcome: "In-Park HR" });
+    critHitTable.splice(0, 0, { min: 1, max: 1, def: "", runAdvance: 3, stat: "3B", outcome: "Triple", code: "endAB" });
+    critHitTable.splice(1, 0, { min: 2, max: 2, def: "", runAdvance: 3, stat: "HR", outcome: "In-Park HR", code: "endAB" });
     critHitTable[2].min = 3;
   }
   return critHitTable;
@@ -51,7 +73,7 @@ export function calculateCritHitTable() {
 
 export function calculateHitTable() {
   const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
+  const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
   const hitTable = structuredClone(defaultHitTable);
   const pwrMap = {
     "P++": 2,
@@ -74,10 +96,10 @@ const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
   
   if (batter.S === "S+" || batter.C === "C+") {
     const speedRows = [
-      { min: 1, max: 1, def: "", runAdvance: 2, stat: "2B", outcome: "Double" },
-      { min: 2, max: 2, def: "", runAdvance: 3, stat: "3B", outcome: "Triple" }
+      { min: 1, max: 1, def: "", runAdvance: 2, stat: "2B", outcome: "Double", code: "endAB" },
+      { min: 2, max: 2, def: "", runAdvance: 3, stat: "3B", outcome: "Triple", code: "endAB" }
     ];
-    const contactRow = { min: 1, max: 2, def: "", runAdvance: 2, stat: "2B", outcome: "Double" }
+    const contactRow = { min: 1, max: 2, def: "", runAdvance: 2, stat: "2B", outcome: "Double", code: "endAB" }
     
     const firstRowToKeep = hitTable.findIndex((row) => row.max >= 3);
     hitTable[firstRowToKeep].min = 3;
@@ -91,14 +113,14 @@ const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
 }
 
 export function calculateDefenseTable() {
-  //console.log(stat + "CDT")
+  
   const fielder = G.game.fielder;
   const stat = G.game.lastStat;
   const runAdvance = G.game.runAdvance;
   const defenseTable = structuredClone(defaultDefenseTable);
   const defAdd = fielder.D === "D+" ? 1 : fielder.D === "D-" ? -1 : 0;
   defenseTable[0].stat = stat;
-  defenseTable[0].outcome = `E${positions[fielder.fieldPos]} ${hits[stat].text} (Run+${runAdvance+1})`;
+  defenseTable[0].outcome = `E${positions[fielder.fieldPos].num} ${hits[stat].text} (Run+${runAdvance+1})`;
   defenseTable[0].runAdvance = runAdvance + 1;
   
   defenseTable[1].stat = stat;
@@ -139,14 +161,22 @@ export function calculateErrorTable() {
   return errorTable
 }
 
-export function calculateOutTable(pitcher) {
+export function calculateOutTable(pitcher, outcome) {
   const outTable = structuredClone(defaultOutTable);
   
-  if (pitcher.K === "K+") {
-    outTable["3"] = { digit: 1, def: "", outcome: "Strikeout - ꓘ", code: "endAB", stat: "ꓘ" };
-  }
-  if (pitcher.GB === "GB+") {
+  //pitcher.GB = "GB+"
+  
+  if (outcome === "sac" || outcome === "fc" || outcome === "close") {
+    outTable["0"] = { def: "SS", outcome: "Out", code: "endAB", stat: "" };
     outTable["1"] = { def: "SS", outcome: "Out", code: "endAB", stat: "" };
+    outTable["2"] = { def: "2B", outcome: "Out", code: "endAB", stat: "" };
+  } else {
+    if (pitcher.K === "K+") {
+      outTable["3"] = { digit: 1, def: "", outcome: "Strikeout - ꓘ", code: "endAB", stat: "ꓘ" };
+    }
+  }
+  if (pitcher.GB === "GB+" && getRunnerByLocation(1)) {
+    outTable["2"] = { def: "SS", outcome: "Out", code: "endAB", stat: "GIDP" };
   }
   return outTable;
 }

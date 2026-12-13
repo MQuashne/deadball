@@ -1,7 +1,21 @@
 /*import { players } from './model/players.js'
 import {colorSetup} from './control/colorControl.js'
 */
-import { DICE } from './dice/dice.js'
+const originalWarn = console.warn;
+console.warn = function (...args) {
+  const msg = String(args[0] ?? '');
+  if (msg.startsWith('THREE.')) return;
+  originalWarn.apply(console, args);
+};
+
+const originalError = console.error;
+console.error = function(...args) {
+  const msg = String(args[0] ?? '');
+  if (msg.startsWith('THREE.')) return;
+  originalError.apply(console, args);
+};
+
+
 import { gameSetup } from './control/setup.js'
 /*
 import Modal from './render/modal.js'
@@ -10,19 +24,6 @@ import {renderStart} from './render/renderStart.js'
 
 import { $n, $t, $c, $a, $cl, on, randInt, findKey } from '../util.js'
 
-const ari_away = {
-  "jersey": "#A29E9F",
-  "stripe": "",
-  "text": "#A6192E",
-  "outline": "#1F1F1F"
-}
-
-const phi_home = {
-  "jersey": "#FFFFFF",
-  "stripe": "#BA0C2F",
-  "text": "#BA0C2F",
-  "outline": "#F5F5F5"
-}
 
 
 gameSetup(0);

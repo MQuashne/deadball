@@ -44,9 +44,10 @@ export const $cl = (id) => {
 export const on = (el, event, cb) => el.addEventListener(event, cb);
 
 export async function loadCard(file, container) {
+  /*
   const response = await fetch(file);
   const svg = await response.text();
-  container.innerHTML = svg;
+  container.innerHTML = svg*/
 }
 
 export function randInt(min, max) {
@@ -168,6 +169,21 @@ export function getTeams() {
   const fieldTeam = ((G.game.home && G.game.half === 1) || (G.game.away && G.game.half === 2)) ? G.thisTeam : G.game.opponent;
   const batTeam = fieldTeam === G.thisTeam ? G.game.opponent : G.thisTeam;
   return [homeTeam, awayTeam, fieldTeam, batTeam]
+}
+
+export const nextFrame = () => new Promise(r => requestAnimationFrame(r));
+
+export function play(el, keyframes, opts) {
+  const anim = el.animate(keyframes, { fill: 'forwards', ...opts });
+  return anim.finished
+    .then(() => { anim.commitStyles(); anim.cancel(); }) // bake the end state into inline style
+    .catch(() => {});                                    // cancelled = resolve quietly
+}
+
+export const delay = ms => new Promise(r => setTimeout(r, ms));
+
+export function caps(word) {
+  return word.charAt(0).toUpperCase() + word.slice(1)
 }
 /*
 import {$n, $t, $c, $a, $cl, on, randInt,findKey} from '../util.js'

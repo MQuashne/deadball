@@ -28,6 +28,8 @@
       </div>
     </div>
     -->
+    <div class="overlay hidden" id="main-overlay"></div>
+    <div class="overlay clear hidden" id="clear-overlay"></div>
     <div class="game-header-outer">
       <div class="game-header">
         <div class="header-layer-2">
@@ -241,11 +243,13 @@
           <button class="btn btn-team" id="btn-play-ball">SUBMIT LINEUP & PLAY BALL</button>
         </div>
         -->
-                  
+        
         <div id="gameplay-content">
-<div id="popup-box" class="hidden">
-  <div id="popup-surface" class="game-surface">Content</div>
-</div>
+          <div id="popup-box" class="hidden">
+            <div id = "popup-title">Great Stamina
+            </div>
+            <div id="popup-body">This is an explanation of the trait</div>
+          </div>
           <!--
           <div id="lead-off-cover" class="screen-cover">Roll to determine your lead-off batter</div>
           <div id="sub-cover" class="hidden"> Select a player to substitute
@@ -295,17 +299,17 @@
               <div class="stat-head pitcher">Pitch Die</div>
               <div class="stat-value pitcher"><span id="pd-old" class="stat-value old popup"></span><span id="pd-value"></span></div>
               <div class="stat-head pitcher">Traits</div>
-              <div id="pitcher-traits">
+              <div id="pitcher-traits" class="player-traits">
               </div>
             </div>
           </div>
           <div id="field-zone" class="board-zone">
             <div id="field-surface" class="game-surface">
-              <div id="opp-card" class="roll-el hidden"></div>
               <div id="field-box">
                 <img id="infield" src="public/assets/infield.png" />
                 
                 <div id="fielders">
+                  <!--
                   <div id="field-P" class="fielder loc-P">1</div>
                   <div id="field-C" class="fielder loc-C">2</div>
                   <div id="field-1B" class="fielder loc-1B">3</div>
@@ -315,42 +319,49 @@
                   <div id="field-LF" class="fielder">7</div>
                   <div id="field-CF" class="fielder">88</div>
                   <div id="field-RF" class="fielder">9</div>
+                  -->
                   <div id="ball" class="home"></div>
                 </div>
                 <div id="runners">
-  <svg viewBox="0 0 100 100" class="base-path-def">
-    <path id="basePath" d="M 50 90.824 L 79.529 61.059 L 50 31.294 L 20.471 61.059 Z" />
-  </svg>
-</div>
+                  <svg viewBox="0 0 100 100" class="base-path-def">
+                    <path id="basePath" d="M 50 90.824 L 79.529 61.059 L 50 31.294 L 20.471 61.059 Z" />
+                  </svg>
+                </div>
+                
+              </div>
+              <div id="field-photos">
+                <div id="batter-photo-box" class="field-photo-box"><img id="batter-photo" class="field-photo"></div>
+                <div id="pitcher-photo-box" class=field-photo-box><img id="pitcher-photo" class="field-photo"></div>
+              </div>
+              <div class="field-captions">
+                
+                <div id="field-caption-batter" class="field-caption">1. P. Crow-Armstrong</div>
+                <div id="field-caption-pitcher" class="field-caption"></div>
               </div>
             </div>
           </div>
           <div id="roll-zone" class="board-zone">
             <div id="roll-surface" class="game-surface">
-              <div id="due-up">
-                
-              </div>
-              <div id="main-roll" class="hidden">
-                
-              </div>
               <div id="roll-fix" class="material-symbols-outlined">reset_wrench</div>
               <div id="roll-display" class="roll-display">
                 <div id="display-row-1">
-                  
-                  <button id="roll-back" class="btn-glass btn-back roll-el display-shift hidden reroll-roll main-roll">
-                    <div class="material-symbols-outlined">arrow_back_ios_new
-                    </div>
-                  </button>
-                  
-                  <div id="roll-result" class="roller-message roll-el hidden"><span id="roll-result-text"></span><span id="roll-calc"></span></div>
-                  <button id="main-roll-btn" class="btn btn-glass roll-btn btn-pulse main-roll roll-el hidden">ROLL</button>
-                  <button id="continue-btn" class="btn btn-glass roll-btn btn-pulse main-roll roll-el hidden">OK</button>
-                  <button id="continue-btn" class="btn btn-glass roll-btn roll-el hidden">NEXT BATTER</button>
+                  <div id="roll-result" class="roller-message roll-el"><span id="roll-result-text"></span><span id="roll-calc"></span></div>
+                  <button id="main-roll-btn" class="btn btn-glass roll-btn main-roll roll-el hidden">ROLL</button>
                 </div>
               </div>
-              <div id="mod-overlay" class="roll-el hidden">
+              <div id="play-by-play-box">
+                <!--
+                <div class="pbp-line">
+                  Theresa Quashne doubles on a fly ball to right fielder Bryce Harper.
+                </div>
+                <div class="pbp-line">
+                  Rosemma Quashne to third.
+                </div>
+                <div class="pbp-line">
+                  Miles Quashne scores.
+                </div>
+                -->
               </div>
-              
               <div id="gameRoller"></div>
             </div>
             
@@ -380,7 +391,7 @@
               <div id="bt-value-block" class="stat-value-half"><span id="bt-old" class="stat-value old"></span><span id="bt-value"></span></div>
               <div id="obt-value-block" class="stat-value-half"><span id="obt-old" class="stat-value old"></span><span id="obt-value"></span></div>
               <div class="stat-head">Traits</div>
-              <div id="batter-traits">
+              <div id="batter-traits" class="player-traits">
               </div>
             </div>
           </div>
@@ -513,7 +524,7 @@
   -->
   
   <template id="popup-template">
-    
+  
   </template>
   
   <template id="saved-game-template">
@@ -661,14 +672,46 @@
     </div>
   </template>
   
-  <!-- REMOVED RANDOM CLOSING DIV TAG HERE -->
-  <template id="mod-select">
-    <div class="mod-selector">
-      <button class="mod-adj" data-part="up">▲</button>
-      <div class="die-box" data-part="value">0</div>
-      <button class="mod-adj" data-part="down">▼</button>
+  <!-- STAT BOX -->
+  
+  <template id="stat-box-batter">
+    <div id="stat-box">
+      <div class="stat-box-photo"><img id="stat-box-headshot" src="public/assets/headshot.jpeg" data-part="photo"></div>
+      <div id="stat-box-surface" data-part="surface">
+        <div id="stat-box-first" class="board-name board-first-name" data-part="first">Theresa</div>
+        <div class="stat-box-logo"><img id="stat-box-logo" data-part="logo"></div>
+        <div id="stat-box-last" class="board-name board-last-name" data-part="last">Quashne</div>
+        <div id="stat-box-demo"><span id=stat-box-num data-part="num">#2</span> • <span id="stat-box-pos" data-part="pos">2B</span> • <span id="stat-box-hand" data-part="hand">R</span></div>
+        <div class="stat-head-half box">BT</div>
+        <div class="stat-head-half box">OBT</div>
+        
+        <div id="stat-box-bt-value-block" class="stat-value-half"><span id="stat-box-bt-value" data-part="BT">31</span></div>
+        <div id="stat-box-obt-value-block" class="stat-value-half"><span id="stat-box-obt-value" data-part="OBT">42</span></div>
+        <div class="stat-head box">Traits</div>
+        <div id="stat-box-traits" class="player-traits" data-part="traits">
+        </div>
+      </div>
     </div>
   </template>
+  
+  <template id="stat-box-pitcher">
+    <div id="stat-box">
+      <div class="stat-box-photo"><img id="stat-box-headshot" src="public/assets/headshot.png"></div>
+      <div id="stat-box-surface" class="hi">
+        <div id="stat-box-first" class="board-name board-first-name pitcher">Theresa</div>
+        <div class="stat-box-logo"><img id="stat-box-logo"></div>
+        <div id="stat-box-last" class="board-name board-last-name pitcher">Quashne</div>
+        <div id="stat-box-demo"><span id=stat-box-num>#2</span> • <span id="stat-box-pos">2B</span> • <span id="stat-box-hand">R</span></div>
+        <div class="stat-head">Pitch Die</div>
+        
+        <div id="stat-box-pd-value-block" class="stat-value"><span id="stat-box-pd-value">d20</span></div>
+        <div class="stat-head">Traits</div>
+        <div id="stat-box-traits" class="player-traits">
+        </div>
+      </div>
+    </div>
+  </template>
+  
   
   <template id="overlay-select">
     <div class="mod-overlay-select">

@@ -10742,9 +10742,9 @@ export const batters = [
     "defaultPos": ""
   },
   {
-    "name": "Kyle SCWSarber",
+    "name": "Kyle Schwarber",
     "first": "Kyle",
-    "last": "SCWSarber",
+    "last": "Schwarber",
     "num": 12,
     "personId": "656941",
     "team": "PHI",

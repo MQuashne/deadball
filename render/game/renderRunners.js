@@ -5,10 +5,30 @@ import { homeTeam, awayTeam, fieldTeam, batTeam, batter, pitcher } from '../../a
 
 const runnerLayer = $t("runners");
 
-
-
 export function renderRunners() {
-    /* const elements = document.querySelectorAll('.runner');
+    G.game.runners.forEach((runner) => {
+        runner.render();
+    })
+}
+
+/*const lastLoc = Number(runner.el.dataset.location);
+        const newLoc = runner.location;
+        runner.el.style.transitionDuration = `${(newLoc-lastLoc) * 2000}ms`
+        runner.el.dataset.location = newLoc;
+        runner.el.dataset.out = runner.out;
+        if (newLoc === 4) {
+            runner.el.addEventListener('transitionend', () => {
+                if (event.target !== runner.el) return;
+                runner.el.remove();
+                //runScored(runner)
+            }, { once: true });
+        }
+        // Update content if needed
+        runner.el.style.offsetDistance = `${newLoc*100/4}%`;
+        */
+
+/*export function renderRunners() {
+     const elements = document.querySelectorAll('.runner');
      const transitionPromises = Array.from(elements).flatMap(element =>
          element.getAnimations().map(animation => animation.finished)
      );
@@ -67,27 +87,6 @@ export function renderRunners() {
              }
          }
      });
-     */
+     
 }
-
-export function attachRunnerEl(runner) {
-    const runDot = $n("div", ["runner"], runnerLayer);
-    runDot.dataset.pid = runner.player.personId;
-    runDot.dataset.location = runner.location;
-    runDot.dataset.out = runner.out;
-    runDot.textContent = runner.player.num;
-    runDot.style.offsetDistance = `${runner.location*100/4}%`;
-    switch (runner.player.BV) {
-        case "BV+":
-            runDot.classList.add("hi");
-            break;
-        case "PV-":
-            runDot.classList.add("lo");
-            break;
-        default:
-            runDot.classList.remove("lo");
-            runDot.classList.remove("hi");
-    }
-    runner.el=runDot;
-    
-}
+*/

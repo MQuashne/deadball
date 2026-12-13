@@ -44,15 +44,15 @@ export const hits = {
 }
 
 export const positions = {
-  "P":1,
-  "C":2,
-  "1B":3,
-  "2B":4,
-  "3B":5,
-  "SS":6,
-  "LF":7,
-  "CF":8,
-  "RF":9
+  "P":{name:"pitcher",num:1},
+  "C":{name:"catcher",num:2},
+  "1B":{name:"first baseman",num:3},
+  "2B":{name:"second baseman",num:4},
+  "3B":{name:"third baseman",num:5},
+  "SS":{name:"shortstop",num:6},
+  "LF":{name:"left fielder",num:7},
+  "CF":{name:"center fielder",num:8},
+  "RF":{name:"right fielder",num:9}
 }
 
 
@@ -62,7 +62,7 @@ export const defaultSwingTable = [
   { min: 2, max: 5, outcome: "Critical Hit", code: "critHit" },
   { min: 6, max: 20, outcome: "Hit", code: "hit" },
   { min: 21, max: 30, outcome: "Walk", code: "walk", stat: "BB" },
-  { min: 31, max: 35, outcome: "Close Play", code: "error" },
+  { min: 31, max: 35, outcome: "Close Play", code: "close" },
   { min: 36, max: 49, outcome: "Sacrifice", code: "sac", stat: "SAC" },
   { min: 50, max: 69, outcome: "Fielder's Choice", code: "fc", stat: "FC" },
   { min: 70, max: 98, outcome: "Out", code: "out" },
@@ -100,7 +100,7 @@ export const defaultDefenseTable = [
 
 export const defaultErrorTable = [
   { min: 1, max: 2, out: false, play: "E", outcome:"Error!", code:"endAB", stat:"error" },//Always a single
-  { min: 3, max: 12, out: true, play: "PO", code:"endAB", outcome:"Out",stat: "errorOut" }
+  { min: 3, max: 12, out: true, play: "PO", code:"endAB", outcome:"Out",stat: "out" }
 ]
 
 export const defaultOutTable = {
@@ -115,3 +115,37 @@ export const defaultOutTable = {
   "8": {def:"CF",outcome:"Out",code:"endAB",stat:""},
   "9": {def:"RF",outcome:"Out",code:"endAB",stat:""}
 }
+
+
+/*
+out:
+[batter] [verb] out to [position] [fielder name]
+
+error:
+Fielding error by [position] [fielder name]
+
+Strikeout looking:
+[name] called out on strikes
+
+strikeout swinging:
+[name] strikes out swinging
+
+double play:
+[name] grounds into double play
+
+throws:
+[position name] [player name] to [position name] [player name] to...
+
+[runner name] out at [base]
+[runner name] to [base]
+
+fielders choice:
+[name] grounds into a force out
+[name] reaches on a fielders choice
+
+sacrifice:
+[name] out on a sacrifice fly to [position] [name]
+
+homer:
+[bame] homers on a fly ball to [left/center/right/left center/etc]
+*/

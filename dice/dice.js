@@ -108,7 +108,8 @@ export const DICE = (function() {
     var vars = { //todo: make these configurable on init
         frame_rate: 1 / 60,
         scale: 35, //dice size
-        
+        label_texture_max: 256, // per-face texture cap; 512 if labels look soft
+        material_cache_max: 8, // max cached (type + palette) material sets
         material_options: {
             specular: 0x172022,
             color: 0xf0f0f0,
@@ -259,12 +260,14 @@ export const DICE = (function() {
         var box = this;
         this.renderer.domElement.addEventListener('webglcontextlost', function(ev) {
             ev.preventDefault();
+            if (ev.target !== box.renderer.domElement) return;
             console.warn('[dice] WebGL context lost.');
             box._context_lost = true;
         }, false);
         this.renderer.domElement.addEventListener('webglcontextrestored', function() {
             console.warn('[dice] WebGL context restored — rebuilding dice box.');
             box._context_lost = false;
+            if (ev.target !== box.renderer.domElement) return;
             box.hard_reset();
         }, false);
         
@@ -342,6 +345,19 @@ export const DICE = (function() {
     // webglcontextrestored handler above, and safe to call directly from a
     // manual "dice stuck? tap to reset" button in your UI too.
     that.dice_box.prototype.hard_reset = function() {
+        
+        var old_renderer = this.renderer;
+        this.camera = undefined;
+        clear_material_cache();
+        clear_geometry_cache(); // cached geometries are tied to the dead renderer
+        this._build(this.container);
+        if (old_renderer) {
+            old_renderer.dispose();
+            var gl = old_renderer.getContext();
+            var ext = gl && gl.getExtension('WEBGL_lose_context');
+            if (ext) ext.loseContext();
+        }
+        
         this._clear_watchdog();
         this._lineup_id = (this._lineup_id || 0) + 1; // cancel any in-flight line-up tween
         this.running = false;
@@ -924,7 +940,7 @@ export const DICE = (function() {
         this.dices.forEach(function(d) {
             if (notation_indices.indexOf(d.notation_index) !== -1) {
                 box.scene.remove(d);
-                release_dice(dice)
+                release_dice(d)
                 if (d.body) box.world.remove(d.body);
             }
             else kept.push(d);
@@ -1095,7 +1111,7 @@ export const DICE = (function() {
                     shift_dice_faces(new_dice[k], request_results[k], natural[k]);
                 }
             }
-            
+            prune_material_cache(box.dices);
             box.callback = function(result) {
                 if (result === null) {
                     // __animate detected physics corruption (NaN) mid-reroll —
@@ -1142,6 +1158,7 @@ export const DICE = (function() {
             for (var i in res)
                 shift_dice_faces(this.dices[i], values[i], res[i]);
         }
+        prune_material_cache(this.dices);
         this.callback = callback;
         this.running = (new Date()).getTime();
         this.last_time = 0;
@@ -1231,7 +1248,7 @@ export const DICE = (function() {
         else if (type === 'stripe') vars.stripe_color = hex;
         else if (type === 'outline') vars.outline_color = hex;
         // force regeneration on next roll
-        clear_material_cache();
+       
         
     }
     
@@ -1253,7 +1270,8 @@ export const DICE = (function() {
     }
     
     var geom_cache = {},
-        material_cache = {};
+        material_cache = {},
+        use_clock = 0;
     
     function palette_key(p) { return [p.dice, p.label, p.stripe, p.outline].join('|'); }
     
@@ -1262,28 +1280,61 @@ export const DICE = (function() {
     }
     
     function cached_materials(key, build) {
-        return material_cache[key] || (material_cache[key] = new THREE.MeshFaceMaterial(build()));
+        var entry = material_cache[key] ||
+            (material_cache[key] = new THREE.MeshFaceMaterial(build()));
+        entry._last_used = ++use_clock;
+        return entry;
+    }
+    
+    function dispose_materials(entry) {
+        (entry.materials || []).forEach(function(m) {
+            if (m.map) {
+                var img = m.map.image;
+                m.map.dispose();
+                // iOS Safari keeps canvas backing memory until GC unless shrunk
+                if (img) img.width = img.height = 0;
+            }
+            m.dispose();
+        });
     }
     
     function clear_material_cache() {
-        for (var k in material_cache) {
-            (material_cache[k].materials || []).forEach(function(m) {
-                if (m.map) m.map.dispose();
-                m.dispose();
-            });
-        }
+        for (var k in material_cache) dispose_materials(material_cache[k]);
         material_cache = {};
     }
     
+    function clear_geometry_cache() {
+        for (var k in geom_cache) geom_cache[k].dispose();
+        geom_cache = {};
+    }
+    // Evict least-recently-used entries beyond the cap, never touching any
+    // material a die currently on screen is using.
+    function prune_material_cache(dices) {
+        var in_use = dices.map(function(d) { return d.material; });
+        var over = Object.keys(material_cache).length - vars.material_cache_max;
+        if (over <= 0) return;
+        var keys = Object.keys(material_cache).filter(function(k) {
+            return in_use.indexOf(material_cache[k]) === -1;
+        }).sort(function(a, b) {
+            return material_cache[a]._last_used - material_cache[b]._last_used;
+        });
+        for (var i = 0; i < keys.length && over > 0; ++i, --over) {
+            dispose_materials(material_cache[keys[i]]);
+            delete material_cache[keys[i]];
+        }
+    }
+    
     function release_dice(d) {
-        if (d.geometry && d.geometry._owned) d.geometry.dispose(); // per-die clones from shift_dice_faces
+        if (d.geometry && d.geometry._owned) d.geometry.dispose();
         if (d._selection_outline && d._selection_outline.material) d._selection_outline.material.dispose();
     }
     
     function make_standard(type, geom_name, geom_fn, labels, margin, p) {
         var geom = cached_geometry(geom_name, geom_fn);
+        // Only build textures for labels this die can actually show (d6 = 8, not 22)
+        var needed = labels.slice(0, CONSTS.dice_face_range[type][1] + 2);
         var mat = cached_materials(type + '|' + palette_key(p), function() {
-            return create_dice_materials(labels, vars.scale / 2, margin, p);
+            return create_dice_materials(needed, vars.scale / 2, margin, p);
         });
         return new THREE.Mesh(geom, mat);
     }
@@ -1783,9 +1834,9 @@ export const DICE = (function() {
         var target = calc_texture_size(approx) * multiplier;
         
         target = Math.max(target, 256); // floor: never go below a reasonably crisp size
-               target *= (window.devicePixelRatio || 1);
+        target *= (window.devicePixelRatio || 1);
         
-        target = Math.min(target, 1024); // cap: avoid excessive texture memory per face
+        target = Math.min(target, vars.label_texture_max);   // was 1024 // cap: avoid excessive texture memory per face
         
         // Multiplying by a non-integer/odd devicePixelRatio (e.g. 3) can knock
         // the result off power-of-two (256 * 3 = 768). This renderer's texture

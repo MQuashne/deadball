@@ -38,7 +38,9 @@ import { colorSetup } from './colorControl.js'
 import { initBoard, renderBoard } from '../render/renderGame.js'
 import { resetField } from '../actions/game.js'
 import { defaultLineup, rosterTeams } from '../actions/lineup.js'
+//import { loadLookup } from '../render/renderStatBox.js'
 
+export let lookup;
 
 function shuffle(array) {
   
@@ -48,9 +50,10 @@ function shuffle(array) {
   }
 };
 
-export function gameSetup(slot) {
-  rosterTeams();
-  document.documentElement.dataset.team = "BAL" //teams[Math.floor(Math.random() * 30 /*teams.length*/ )].code;
+export async function gameSetup(slot) {
+  
+  await rosterTeams();
+  document.documentElement.dataset.team = "PHI" //teams[Math.floor(Math.random() * 30 /*teams.length*/ )].code;
   
   G.myTeam = document.documentElement.dataset.team
   G.thisTeam = teams.find((t) => t.code === document.documentElement.dataset.team);
@@ -62,6 +65,7 @@ export function gameSetup(slot) {
     let opp = teams[Math.floor(Math.random() * 30 /*teams.length*/ )].code;
     G.game.opponent = teams.find((t) => t.code === opp);
   }
+ 
   
   
   

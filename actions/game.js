@@ -1,5 +1,3 @@
-// separate specific location field for runners? or, an emitter when the ball animation ends at each location that hides the runner, adds an out and calls a scorebug update. 
-//when a runner is going to be out, add an event listener that removes them from the array when the  appropriate ball transition ends.
 
 import { store } from '../model/store.js'
 import { teams } from '../model/teams.js'
@@ -7,7 +5,11 @@ import { G } from '../model/game.js'
 import { calculateSwingTable, calculateCritHitTable, calculateTable, errorPositions } from '../actions/tables.js'
 //import {swingTable} from '../model/tables.js'
 import { $n, $t, $c, $a, $cl, on, randInt, hide, show, enable, disable, notifyBox } from '../util.js'
-import { renderRunners, attachRunnerEl } from '../render/game/renderRunners.js'
+import { resetBall } from '../render/hits/animateHit.js'
+import { renderRunners } from '../render/game/renderRunners.js'
+import { Runner } from '../control/gameObjects/runner.js'
+import { Fielder } from '../control/gameObjects/fielder.js'
+import { playHit } from '../render/hits/hit.js'
 
 const pd_map = {
   0: "-D20",
@@ -37,8 +39,7 @@ export function updatePeople() {
 
 
 export function resetField() {
-  
-  let opp = teams[Math.floor(Math.random() * 30)].code;
+  let opp = "BAL"//teams[Math.floor(Math.random() * 30)].code;
   store.update((state) => {
     state.game = {
       opponent: teams.find((t) => t.code === opp),
@@ -67,6 +68,7 @@ export function resetField() {
                 player: G.game.opponent.lineup.order[6]
               }*/
       ],
+      fielders: [],
       scoreboard: [
         [
           { hits: 0, runs: 0, errors: 0 },
@@ -134,6 +136,12 @@ function resetTeams() {
     state.game.opponent.lineup.pitcher = state.game.opponent.lineup.rotation[state.game.opponent.currentRotationIndex];
     state.game.opponent.lineup.pitcher.gameStats.push(addPitcherInning(1));
     
+    const primer = new Runner(state.game.opponent.lineup.order[8]);
+    primer.location = 1;
+    primer.moveTo();
+    state.game.runners.push(primer);
+    
+    
   }, ["players:reset"])
 }
 
@@ -198,16 +206,25 @@ function addBatterInning(inn) {
   return stats;
 }
 
-
+export function buildFielders() {
+  fieldTeam.lineup.order.filter(r => r.fieldPos !== "DH").forEach((fielder) => {
+    store.update((state) => {
+      state.game.fielders.push(new Fielder(fielder));
+    });
+  });
+  store.update((state) => {
+    state.game.fielders.push(new Fielder(pitcher, "P"));
+  });
+}
 
 export function buildPitchDie(pitcher) {
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
   
   //pitcher will have stats bu inning,
   pitcher.tempPdValue = pitcher.pdValue;
   pitcher.tempPD = pd_map[pitcher.pdValue];
   //Handedness
   if (pitcher.hand === batTeam.lineup.order[batTeam.currentBatterIndex].hand && pitcher.type === "SP" && pitcher.tempPdValue < 6) {
+    console.log("yes");
     pitcher.tempPdValue++;
     //pitcher.tempPD = pd_map[pitcher.tempPdValue];
   }
@@ -225,23 +242,22 @@ export function buildPitchDie(pitcher) {
 }
 
 export function batterUp() {
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
+  //const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
+  //const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
+  resetBall();
+  batter = batTeam.lineup.order[batTeam.currentBatterIndex];
+  
   store.update((state) => {
-    const runnerObj = {
-      player: batter,
-      location: 0,
-      out: false
-    }
-    attachRunnerEl(runnerObj);
-    state.game.runners.push(runnerObj);
+    state.game.runners.push(new Runner(batter));
   })
+  
+  
   G.game.fielder = {};
 }
 
 export function buildBatterSkill(batter) {
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  const pitcher = fieldTeam.lineup.pitcher;
+  //const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
+  //const pitcher = fieldTeam.lineup.pitcher;
   [batter.tempBT, batter.tempOBT] = [batter.BT, batter.OBT];
   if (pitcher.K === "K+") batter.tempBT--;
   if (pitcher.CN === "CN+") batter.tempOBT -= 2;
@@ -253,9 +269,10 @@ export function buildBatterSkill(batter) {
 }
 
 export function nextBatter() {
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  
+  //const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
+  G.game.runners.filter(r => r.out).forEach(ru => ru.remove());
   batTeam.currentBatterIndex = batTeam.currentBatterIndex === 8 ? 0 : batTeam.currentBatterIndex + 1;
+  G.game.fielders.map(f => f.reset());
   batterUp();
   changeMode("roll");
   changeProcess("swing");
@@ -266,21 +283,22 @@ export function nextBatter() {
 //=============================
 
 //Pass runadvance as [#,#,#,#] for B, 1, 2, 3. If value is negative that means they are out before reaching that base. if the value is an integer then it applies to all except the better.
-export function advanceRunners(lastPlay, runAdvance = null) {
-  
+export async function advanceRunners(lastPlay, runAdvance = null) {
   if (Array.isArray(lastPlay)) {
-    advanceIndividual(lastPlay);
+    await advanceIndividual(lastPlay);
   } else {
-    store.update((state) => {
+    store.update(async (state) => {
       const runners = state.game.runners;
       const batter = runners.find(r => r.location === 0);
       if (lastPlay === "BB") {
-        advanceOnWalk(runners, batter);
+        await advanceOnWalk(runners, batter);
       } else if (lastPlay === "SAC") {
-        advanceOnSac(runners);
+        await advanceOnSac(runners);
+      } else if (lastPlay === "FC") {
+        await advanceOnFc(runners);
       } else {
         //It's a hit
-        advanceOnHit(state, runners, lastPlay, runAdvance);
+        await advanceOnHit(state, runners, lastPlay, runAdvance);
       }
     }, [
       ["runners:advanced", { lastPlay }]
@@ -293,8 +311,7 @@ function advanceIndividual(moves) {
     const runner = G.game.runners.find(r => r.location === (3 - i));
     
     if (runner) {
-      runner.location += Math.abs(moves[3 - i]);
-      runner.out = moves[3 - i] < 0;
+      runner.advance(moves[3 - i]);
     }
   }
   //renderRunners();
@@ -316,53 +333,73 @@ function advanceOnWalk(runners, batter) {
 }
 
 function advanceOnSac(runners) {
-  const batter = runners.find(r => r.location === 0);
-  const FB = runners.find(r => r.location === 1);
-  const SB = runners.find(r => r.location === 2);
-  const TB = runners.find(r => r.location === 3);
-  switch (G.game.fielder.fieldPos) {
+ 
+  const batter = getRunnerByLocation(0);
+  const FB = getRunnerByLocation(1);
+  const SB = getRunnerByLocation(2);
+  const TB = getRunnerByLocation(3);
+  switch (G.game.fielder.position) {
     case "SS":
     case "3B":
       if (!SB && FB) {
-        FB.location++;
+        FB.advance(1);
       }
       break;
     case "1B":
     case "2B":
-      runners.forEach(r => r.location++);
+      runners.filter(r => r.location !== 0).forEach(r => r.advance(1));
       break;
     case "LF":
     case "RF":
     case "CF":
       if (TB) {
-        TB.location++;
+        TB.advance(1);
       }
       if (SB) {
-        SB.location++;
+        SB.advance(1);
       }
       break;
     default:
       break;
   }
-  playerOut(batter.player);
+  batter.advance(-1);
 }
 
-
+function advanceOnFc(runners) {
+  const batter = getRunnerByLocation(0);
+  const FB = getRunnerByLocation(1);
+  const SB = getRunnerByLocation(2);
+  const TB = getRunnerByLocation(3);
+  
+  FB.advance(-1);
+  switch (G.game.fielder.fieldPos) {
+    case "1B":
+    case "2B":
+    case "LF":
+    case "RF":
+    case "CF":
+      runners.filter(r => r.location > 1).forEach(r => r.advance(1));
+      break;
+    default:
+      break;
+  }
+  batter.advance(1);
+}
 
 function advanceOnHit(state, runners, lastPlay, runAdvance = null) {
   const batterAdvanceBy = ADVANCE_BY[lastPlay];
   
   runners.forEach((rn) => {
     if (rn.location === 0) {
-      rn.location = Math.min(rn.location + batterAdvanceBy, 4);
+      rn.advance(batterAdvanceBy)
     } else {
-      rn.location = Math.min(rn.location + runAdvance, 4);
+      rn.advance(runAdvance)
     }
   });
 }
 
 export function runScored(runner) {
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
+  //const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
   const runnerIndex = G.game.runners.findIndex(r => r === runner);
   if (runnerIndex < 0) return;
   store.update(state => {
@@ -382,10 +419,8 @@ export function runScored(runner) {
 
 
 export function playerOut(outPlayer) {
-  console.log(outPlayer)
   const runnerIndex = G.game.runners.findIndex(r => r.player === outPlayer);
   const runnerLocation = G.game.runners[runnerIndex].location;
-  console.log(runnerLocation)
   store.update(state => {
     state.game.runners.splice(runnerIndex, 1);
     state.game.outs++;
@@ -400,6 +435,10 @@ export function playerOut(outPlayer) {
     //endOffHalf();
   }
 }
+
+store.on("player:out", () => {
+  if (G.game.outs >= 3) changeProcess("endInning");
+})
 
 //=============================
 // MODE/PROCESS STATE
@@ -416,6 +455,7 @@ export function changeMode(mode) {
 export function changeProcess(process) {
   store.update(state => {
     state.game.process = process;
+    console.log("process: " + process)
   }, ["process:changed"]);
 }
 
@@ -434,12 +474,13 @@ export function changeProcessMode(process, mode) {
 
 
 export function processSwingOutcome(roll) {
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
+  //const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
   const mss = roll[0] + roll[1] + (fieldTeam.lineup.pitcher.tempPdValue > 3 ? 1 : -1) * roll[2];
-  const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
+  //const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
   const swingTable = calculateTable["swing"]();
   const outcome = swingTable.find(res => res.min <= mss & res.max >= mss).code;
-  
+  const outRow = calculateTable["out"](pitcher, outcome)[mss % 10];
+  console.log(outcome)
   store.update((state) => {
     state.game.lastProcess = "swing";
     state.game.roll = roll;
@@ -456,15 +497,48 @@ export function processSwingOutcome(roll) {
         changeProcess("endAB");
         break;
       case "sac":
-        if (G.game.outs <= 1) {
-          state.game.fielder = fieldTeam.lineup.order.find((f) => f.fieldPos === errorPositions[mss % 10]);
+        state.game.fielder = getFielderByPosition(outRow.def);
+        state.game.fielder.pulse();
+        if (outRow.stat === "GIDP" && getRunnerByLocation(1)) {
+          advanceRunners([-1, -1, 0, 0]);
+          state.game.outcome = "gidp";
+          changeProcess("endAB");
+        } else {
           advanceRunners("SAC");
+          changeProcess("endAB");
         }
         break;
-      case "error":
-        state.game.fielder = fieldTeam.lineup.order.find((f) => f.fieldPos === errorPositions[mss % 10]);
-        changeProcess("error");
-        break
+      case "fc":
+        state.game.fielder = getFielderByPosition(outRow.def);
+        state.game.fielder.pulse();
+        if (outRow.stat === "GIDP" && getRunnerByLocation(1)) {
+          advanceRunners([-1, -1, 0, 0]);
+          state.game.outcome = "gidp";
+          changeProcess("endAB");
+        } else {
+          advanceRunners("FC");
+          changeProcess("endAB");
+        }
+        break;
+      case "close":
+        state.game.fielder = getFielderByPosition(errorPositions[mss % 10]);
+        state.game.fielder.pulse();
+        changeProcess("close");
+        break;
+      case "out":
+        state.game.fielder = getFielderByPosition(outRow.def);
+        if (!state.game.fielder) {
+          state.game.outType = outRow.stat;
+          changeProcess("endAB");
+        } else if (getRunnerByLocation(1) && ["1B", "2B", "SS", "3B"].includes(outRow.def)) {
+          advanceRunners([-1, -1, 0, 0]);
+          state.game.outcome === "gidp"
+          changeProcess("endAB");
+        } else {
+          advanceRunners([-1, 0, 0, 0]);
+          changeProcess("endAB");
+        }
+        break;
     }
   }, [
     [`process:${G.game.outcome}`],
@@ -474,14 +548,14 @@ export function processSwingOutcome(roll) {
 
 
 
-export function processHitOutcome(roll) {
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
+export async function processHitOutcome(roll) {
+  
   const resultTable = calculateTable[G.game.process]();
   const resultRow = resultTable.find(res => res.min <= roll[0] & res.max >= roll[0]);
   
   if (resultRow.code !== "def") {
-    advanceRunners(resultRow.stat, resultRow.runAdvance);
+    await advanceRunners(resultRow.stat, resultRow.runAdvance);
+    //playHit(resultRow.stat);
   }
   
   store.update((state) => {
@@ -489,9 +563,11 @@ export function processHitOutcome(roll) {
     state.game.roll = roll;
     state.game.result = roll[0];
     state.game.outcome = resultRow.stat;
+    state.game.lastStat = state.game.outcome
     if (resultRow.def) {
       state.game.fielder = fieldTeam.lineup.order.find((f) => f.fieldPos === resultRow.def);
       state.game.runAdvance = resultRow.runAdvance;
+      state.game.fielder.pulse();
     } else {
       state.game.fielder = {};
     }
@@ -503,8 +579,6 @@ export function processHitOutcome(roll) {
 }
 
 export function processDefOutcome(roll) {
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
   const resultTable = calculateTable[G.game.process]();
   const resultRow = resultTable.find(res => res.min <= roll[0] & res.max >= roll[0]);
   
@@ -520,7 +594,9 @@ export function processDefOutcome(roll) {
     advanceRunners(resultRow.stat, resultRow.runAdvance);
     changeProcess(resultRow.code);
   } else {
-    playerOut(batter);
+    advanceRunners([-1, 0, 0, 0]);
+    changeProcess("endAB");
+    //playHit(state.game.lastStat,G.game.fielder.fieldPos);
   }
 }
 
@@ -528,16 +604,14 @@ export function processDefOutcome(roll) {
 
 export function processOutResult(roll) {
   //COMING FROM SWING TABLE
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
+  //const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
+  //const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
   const resultTable = calculateTable[G.game.process]();
   const resultRow = resultTable.find(res => res.min <= roll[0] & res.max >= roll[0]);
   //could go to error, sac, fc, out, critOut
 }
 
 export function processErrorResult(roll) {
-  const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
-  const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
   const resultTable = calculateTable[G.game.process]();
   const resultRow = resultTable.find(res => res.min <= roll[0] & res.max >= roll[0]);
   
@@ -547,19 +621,73 @@ export function processErrorResult(roll) {
     state.game.result = roll[0];
     state.game.outcome = resultRow.stat;
   });
-  
-  if (resultRow.stat !== "errorOut") {
+  if (resultRow.stat !== "out") {
     advanceRunners("1B", 1);
     changeProcess(resultRow.code);
+  } else if (resultRow.stat === "gidp") {
+    advanceRunners([-1, -1, 0, 0]);
+    changeProcess("endAB");
   } else {
     advanceRunners([-1, 0, 0, 0]);
     changeProcess("endAB");
-    //playerOut(batter);
   }
-  //When the result of the swing is possible error, check the out table for a fielder (0 and 1 are SS, 2 is 2B). Roll for defense, need updated defense table and functions?
-  
-  //single table with 2 possible outcomes, change based on great/poor defender
 }
+
+//=============================
+// INNING MANAGEMENT
+//=============================
+export async function inningChange() {
+  const gameEnd = checkGameEnd(true);
+  if (gameEnd) return;
+  [...G.game.runners].forEach(r => r.remove());
+  [...G.game.fielders].forEach(r => r.remove());
+  
+  store.update((state) => {
+    state.game.inning++;
+    state.game.half = 3 - G.game.half;
+    state.game.outs = 0;
+  });
+  
+  updatePeople();
+  buildFielders();
+  batterUp();
+  changeMode("roll");
+  changeProcess("swing");
+  
+}
+
+
+
+export function checkGameEnd(inningEnd = true) {
+  
+  //Bottom of the 9th or extras
+  const lastOut = inningEnd ? (G.game.half === 2 && G.game.inning >= 9 && G.game.score[0] !== G.game.score[1]) : false;
+  
+  //Top of 9th or extras home lead
+  const homeWin = inningEnd ? (G.game.half === 1 && G.game.inning >= 9 && G.game.score[1] > G.game.score[0]) : false;
+  
+  //Walk off in bottom of 9th
+  const walkOff = (G.game.half === 2 && G.game.inning >= 9 && G.game.score[1] > G.game.score[0]);
+  
+  if (lastOut || homeWin || walkOff) {
+    win = ((G.game.home && G.game.score[1] > G.game.score[0]) || (!G.game.home && G.game.score[0] > G.game.score[1]));
+    store.emit("game:finished", win);
+    
+    return true;
+  } else {
+    return false;
+  }
+  
+}
+
+
+
+
+//playerOut(batter);
+
+//When the result of the swing is possible error, check the out table for a fielder (0 and 1 are SS, 2 is 2B). Roll for defense, need updated defense table and functions?
+
+//single table with 2 possible outcomes, change based on great/poor defender
 
 
 function getTeams() {
@@ -574,6 +702,16 @@ const runnerMovement = {
   "1B": [1, 1, 1, 1],
   "2B": [2, 2, 2, 2],
   "3B": [3, 3, 3, 3]
+}
+
+export function getFielderByPosition(pos) {
+  const fielder = G.game.fielders.find((f) => f.position === pos);
+  return fielder;
+}
+
+export function getRunnerByLocation(loc, out = false) {
+  const runner = G.game.runners.find((r) => (r.location === loc && r.out === out));
+  return runner;
 }
 /* PITCH DIE ADJUSTMENTS
 Handed: +1 up to d12 for sp, d20 for rp
@@ -769,79 +907,6 @@ export function endGame() {
   //reset gameboard
 }
 
-//=============================
-// INNING MANAGEMENT
-//=============================
-export function startOffHalf() {
-  changeProcess("hit");
-  changeMode("roll");
-  store.update(state => {
-    if (G.difficulty === "Rookie") {
-      state.game.dice = 1;
-      state.game.rerolls = 1;
-      state.game.mods = 1;
-    } else {
-      state.game.dice = 0;
-      state.game.rerolls = 0;
-      state.game.mods = 0;
-    }
-    state.game.rerollAllowed = 99;
-    state.game.atBat = true;
-    state.game.runners.push({ player: getBatter(), location: 0 });
-    state.game.dice += getBatter().dice;
-    state.game.rerolls += getBatter().reroll;
-    state.game.mods += getBatter().modifier;
-  }, ["inning:offense"]);
-}
-
-export function endOffHalf() {
-  const gameEnd = checkGameEnd(true);
-  if (gameEnd) { return; }
-  store.emit("half:end")
-  store.update(state => {
-    state.game.outs = 0;
-    state.game.runners = [];
-    state.game.half = 2 - (state.game.half - 1);
-    if (state.game.half === 1) {
-      state.game.inning++;
-    };
-  });
-  console.log(G)
-  startDefHalf();
-}
-
-export function endDefHalf(runs) {
-  const gameEnd = checkGameEnd(true);
-  if (gameEnd) { return; }
-  store.update(state => {
-    if (!state.game.home) {
-      state.game.scoreboard[G.game.inning-1][1].runs+=runs;
-      state.game.score[1] += runs;
-    } else {
-      state.game.scoreboard[G.game.inning-1][0].runs+=runs;
-      state.game.score[0] += runs;
-    }
-    store.emit("half:end")
-    state.game.half = 2 - (state.game.half - 1);
-    if (state.game.half === 1) {
-      state.game.inning++;
-    };
-  }, ["score:changed"])
-  console.log(G)
-  startOffHalf();
-}
-
-export function startDefHalf() {
-  changeProcess("field");
-  changeMode("roll");
-  store.update(state => {
-    state.game.pitchesLeft = G.lineup.pitcher.fatigue > 10 ? 1 : G.lineup.pitcher.fatigue - G.lineup.pitcher.used;
-    state.game.oppTokensUsed = 0;
-    state.game.pitchAdd = "";
-    state.game.rerollAllowed = 99;
-    state.game.atBat = false;
-  }, ["inning:defense"])
-}
 
 //=============================
 // BATTER MANAGEMENTppppnnx_

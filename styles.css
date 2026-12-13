@@ -166,6 +166,20 @@ body {
     translate: -50% 0;
 }
 
+.overlay {
+    background: #000000d0;
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+}
+
 h3 {
     font-family: 'Oswald', serif;
     font-size: 1.3rem;
@@ -415,49 +429,12 @@ h3 {
     background: radial-gradient(at 5% 5%, #ffffff80 0%, #ffffff00 80%);
 }
 
-.d20-die {
-    position: relative;
-    width: 20cqw;
-    height: 20cqw;
-    background: var(--die-bg-color);
-    /* Outer regular hexagon layout */
-    clip-path: polygon(50% 0%, 100% 28%, 100% 72%, 50% 100%, 0% 72%, 0% 28%);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 14cqw;
-    font-family: "BaseballClubSolid";
-    color: var(--die-font-color);
-    -webkit-text-stroke: 0.7px var(--die-outline-color);
-    border: 1px solid #aaaaaa;
-}
-
-/* Inner face of the d20 */
-.d20-die::before {
-    content: '';
-    position: absolute;
-    top: 28%;
-    /* Aligns perfectly with the outer hexagon vertices */
-    width: 100%;
-    height: 44%;
-    background: var(--die-bg-color);
-    /* Slightly darker shade for depth */
-    /* Downward facing center triangle */
-    clip-path: polygon(0% 0%, 100% 0%, 50% 100%);
-}
 
 .die-box.opp-die {
     background: var(--opp-die-bg-color);
     color: var(--opp-die-font-color);
     -webkit-text-stroke: 0.7px var(--opp-die-outline-color);
 }
-
-#reference img {
-    width: 9.375rem;
-    /* was 150px */
-}
-
-.card {}
 
 #lineup {
     display: flex;
@@ -779,21 +756,6 @@ h3 {
     font-weight: 600;
 }
 
-.lawn-stripes {
-    /* Solid base green */
-    /* Angled semi-transparent gradients to simulate light/shadow on grass */
-    background: repeating-linear-gradient(45deg,
-            var(--grass),
-            var(--grass) 11%,
-            var(--grass-lt) 12%,
-            var(--grass-lt) 23%,
-            var(--grass) 24%);
-    box-shadow: 0 20px 20px #00000020 inset;
-    
-    /* Define the scale of a single repeating pattern block */
-    
-}
-
 .small {
     height: 30%;
 }
@@ -1039,84 +1001,7 @@ h3 {
     aspect-ratio: 7 / 5;
 }
 
-/*#flexbox-outcomes{
-    width:195px;
-    height:61px;
-    position:absolute;
-    top:285px;
-    left:4px;
-    display:flex;
-    flex-wrap:wrap;
-    justify-content:center;
-    align-items:center;
-    gap:2px;
-}
 
-.outcome{
-    height:calc(50% - 2px);
-    width:calc(50% - 2px);
-}
-
-.outcome svg{
-    height: 100%;
-    display: inline;
-}
-   
-
-.glyph {
-    width: 0.9em;
-    height: 0.9em;
-    display: inline-block;
-    vertical-align: -0.12em;
-    flex: none;
-}
-*/
-
-/*SPRING TRAINING*/
-.trough-outer {
-    border-radius: 0.625rem;
-    /* was 10px */
-    padding: 0.2rem 0.2rem 0.2rem;
-    position: relative;
-    height: 30cqh;
-    /* was 30vh */
-    min-width: 0;
-    display: flex;
-}
-
-.trough-outer::before {
-    content: '';
-    position: absolute;
-    inset: 0.5rem;
-    /* was 8px */
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 0.25rem;
-    /* was 4px */
-    pointer-events: none;
-}
-
-.trough-label {
-    font-family: 'Oswald', sans-serif;
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.2em;
-    text-transform: uppercase;
-    color: var(--ta);
-    text-align: center;
-    margin-bottom: 0.75rem;
-    transition: color 0.35s;
-}
-
-.trough-felt {
-    background: linear-gradient(180deg, var(--tp-deep), var(--tp-dark));
-    border-radius: 0.375rem;
-    /* was 6px */
-    padding: 2% 0.65rem 2%;
-    transition: background 0.35s ease;
-    height: 100%;
-    min-width: 0;
-    display: flex;
-}
 
 .lineup-scroll {
     display: flex;
@@ -1521,24 +1406,7 @@ h3 {
     font-family: "Proxima Nova";
 }
 
-
-
-.lineup-dice {
-    height: 55%;
-    aspect-ratio: 1 / 1;
-}
-
-.lineup-reroll {
-    height: 55%;
-    aspect-ratio: 1 / 1;
-}
-
-.lineup-mod {
-    height: 55%;
-    aspect-ratio: 1 / 1;
-}
-
-.fatigue-symbol {
+l .fatigue-symbol {
     height: 70%;
     aspect-ratio: 1 / 1;
     margin-right: -5%;
@@ -1834,11 +1702,9 @@ GAME BOARD
     max-width: 80%;
     min-width: 51%;
     text-wrap: balance;
-}
-
-.board-name.pitcher {
     color: white;
 }
+
 
 #pitcher-demo {
     font-family: "Proxima Nova";
@@ -1848,10 +1714,6 @@ GAME BOARD
     padding: 0 0.5rem;
 }
 
-
-.board-name.batter {
-    color: white;
-}
 
 .board-last-name {
     font-size: 1rem;
@@ -1926,7 +1788,7 @@ GAME BOARD
     font-style: italic;
 }
 
-#batter-traits {
+.player-traits {
     display: flex;
     width: 100%;
     flex-direction: row;
@@ -1934,18 +1796,6 @@ GAME BOARD
     align-content: flex-start;
     justify-content: start;
     flex-wrap: wrap;
-    
-}
-
-#pitcher-traits {
-    display: flex;
-    width: 100%;
-    flex-direction: row;
-    align-items: start;
-    align-content: flex-start;
-    justify-content: start;
-    flex-wrap: wrap;
-    
 }
 
 .stat-logo {
@@ -2053,6 +1903,7 @@ GAME BOARD
     position: relative;
     transform: scale(var(--runner-scale, 1));
     transform-origin: top left;
+    pointer-events: none;
 }
 
 #fielders {
@@ -2063,6 +1914,7 @@ GAME BOARD
     position: relative;
     transform: scale(var(--runner-scale, 1));
     transform-origin: top left;
+    
 }
 
 .base-path-def {
@@ -2074,7 +1926,7 @@ GAME BOARD
     
 }
 
-.runner {
+#runners>.runner {
     width: 5.5%;
     height: 5.5%;
     border-radius: 50%;
@@ -2092,8 +1944,8 @@ GAME BOARD
     offset-path: url(#basePath);
     offset-distance: 0%;
     offset-rotate: 0deg;
-    transition: offset-distance 2s ease-in-out;
-    isolation:isolate;
+    isolation: isolate;
+    pointer-events: auto;
 }
 
 .runner::after {
@@ -2121,30 +1973,32 @@ GAME BOARD
     font-size: 0.8rem;
     text-align: center;
     transform: translate(-50%, -50%);
-    /*transition: all 2.5s ease;*/
-    isolation:isolate;
-    z-index:1;
+    isolation: isolate;
+    z-index: 1;
 }
 
-.fielder::before, .runner::before{
-    border-radius:50%;
-    width:115%;
-   height:115%;
-    background-image:linear-gradient(random(0deg,359deg),#b1b2b4 0%, #7a7b7f random(15%,35%), #F0F0F0 random(40%,60%), #a7a8ac random(65%,85%), #ededed 100%);
-    position:absolute;
-    content:"";
-    border:.5px solid #ededed;    
-    z-index:-1;
+.fielder::before,
+.runner::before {
+    border-radius: 50%;
+    width: 115%;
+    height: 115%;
+    background-image: linear-gradient(random(0deg, 359deg), #b1b2b4 0%, #7a7b7f random(15%, 35%), #F0F0F0 random(40%, 60%), #a7a8ac random(65%, 85%), #ededed 100%);
+    position: absolute;
+    content: "";
+    border: .5px solid #ededed;
+    z-index: -1;
 }
 
-.fielder.lo::before, .runner.lo::before{
-    background-image:linear-gradient(random(0deg,359deg),#c4a588 0%, #895b40 random(23%,43%), #a98a71 random(56%,76%),#8b5d3b 100%);
-    border:.5px solid #8b5d3b;
+.fielder.lo::before,
+.runner.lo::before {
+    background-image: linear-gradient(random(0deg, 359deg), #c4a588 0%, #895b40 random(23%, 43%), #a98a71 random(56%, 76%), #8b5d3b 100%);
+    border: .5px solid #8b5d3b;
 }
 
-.fielder.hi::before, .runner.hi::before {
-    background-image:linear-gradient(random(0deg,359deg),#fff67e 0%, #d59d1c random(15%,35%), #c99a1c random(40%,60%), #ffee76 random(65%,85%), #ffffff 100%);
-    border:.5px solid #ffee76;
+.fielder.hi::before,
+.runner.hi::before {
+    background-image: linear-gradient(random(0deg, 359deg), #fff67e 0%, #d59d1c random(15%, 35%), #c99a1c random(40%, 60%), #ffee76 random(65%, 85%), #ffffff 100%);
+    border: .5px solid #ffee76;
 }
 
 .fielder::after {
@@ -2156,8 +2010,9 @@ GAME BOARD
     z-index: -1;
 }
 
-.fielder.def{
-    animation: pulseLarge 1s infinite;;
+.fielder.def {
+    animation: pulseLarge 1s infinite;
+    ;
 }
 
 #ball2 {
@@ -2180,7 +2035,16 @@ GAME BOARD
     overflow: hidden;
     
     transform: translate(-50%, -50%);
-    transition: all 1s ease-in-out;
+}
+
+.fielder.home {
+    top: 80%;
+    left: 75%;
+}
+
+.fielder.away {
+    top: 80%;
+    left: 25%;
 }
 
 #ball.spin {
@@ -2214,8 +2078,8 @@ GAME BOARD
 #ball.home {
     /*left: calc(50% + (sin(29deg) * 73%));
     top: calc( 90.824% - (cos(29deg) * 73%));*/
-    left: 50%;
-    top: 90.824%;
+    left: 57.31%;
+    top: 31.27%;
     z-index: 400;
 }
 
@@ -2254,34 +2118,40 @@ GAME BOARD
     top: 55.44%;
 }
 
-#field-2B {
+.loc-2B {
     left: 70%;
     top: 35%;
+    transition: all 2s ease;
 }
 
-#field-SS {
+.loc-SS {
     left: 30%;
     top: 35%;
+    transition: all 2s ease;
 }
 
-#field-3B {
+.loc-3B {
     left: 19.41%;
     top: 55.44%;
+    transition: all 2s ease;
 }
 
-#field-LF {
+.loc-LF {
     left: 10%;
     top: 20%;
+    transition: all 2s ease;
 }
 
-#field-RF {
+.loc-RF {
     top: 20%;
     left: 90%;
+    transition: all 2s ease;
 }
 
-#field-CF {
+.loc-CF {
     left: 50%;
     top: 10%;
+    transition: all 2s ease;
 }
 
 
@@ -2350,7 +2220,7 @@ GAME BOARD
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    height: 50%;
+    /*height: 50%;*/
     z-index: 8;
     display: flex;
     pointer-events: none;
@@ -2400,6 +2270,7 @@ GAME BOARD
     width: 100%;
     line-height: 1;
     margin-top: 20%;
+    height: 50%;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -2414,15 +2285,15 @@ GAME BOARD
 
 @keyframes pulse {
     0% {
-        transform: scale(0.98);
+        transform: scale(0.99);
     }
     
     50% {
-        transform: scale(1.02);
+        transform: scale(1.01);
     }
     
     100% {
-        transform: scale(0.98);
+        transform: scale(0.99);
     }
 }
 
@@ -2452,29 +2323,19 @@ GAME BOARD
 
 @keyframes pulseLarge {
     0% {
-        transform: scale(0.98) translate(-50%,-50%);
+        transform: scale(0.98) translate(-50%, -50%);
     }
     
     50% {
-        transform: scale(1.3) translate(-50%,-50%);
+        transform: scale(1.1) translate(-50%, -50%);
     }
     
     100% {
-        transform: scale(0.98) translate(-50%,-50%);
+        transform: scale(0.98) translate(-50%, -50%);
     }
 }
 
-#reroll-overlay {
-    width: 100%;
-    height: 100%;
-    position: absolute;
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    align-items: center;
-    z-index: 7;
-    gap: 1.5em;
-}
+
 
 /* BUTTONS */
 #action-zone {
@@ -2850,27 +2711,6 @@ tr.result {
     height: 20%;
 }
 
-#mod-overlay {
-    width: 95%;
-    height: 50%;
-    position: absolute;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin-top: -15%;
-    z-index: 10;
-}
-
-.mod-overlay-select {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    min-width: 8.33%;
-    flex-grow: 1;
-    max-width: 16.5%;
-}
-
 
 .btn-glass {
     background: rgba(0, 0, 0, 0.19);
@@ -3045,40 +2885,6 @@ tr.result {
     display: flex;
     justify-content: center;
     align-items: center;
-}
-
-#runner-choice-overlay {
-    width: 95%;
-    height: 50%;
-    position: absolute;
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    align-items: center;
-    margin-top: -15%;
-    z-index: 8;
-    gap: 1.5em;
-}
-
-.runner-choice {
-    width: 2em;
-    height: 2em;
-    border-radius: 50%;
-    background: var(--die-bg-color);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--die-font-color);
-    -webkit-text-stroke: 0.7px var(--die-outline-color);
-    paint-order: stroke fill;
-    font-family: "Oswald";
-    font-size: 1.75rem;
-    text-align: center;
-    position: relative;
-}
-
-.runner-choice.chosen {
-    opacity: 50%;
 }
 
 .notification {
@@ -3353,20 +3159,232 @@ tr.result {
     
 }
 
-#popup-box {
-    position: absolute;
-    top: 20%;
-    left: 20%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    background-image: url('./public/assets/planks.jpeg');
-    background-size: cover;
-    z-index: 150;
+.overlay.clear {
+    background: none;
 }
 
-#popup-surface {
+#popup-box {
+    position: absolute;
+    max-width: 40%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background-size: cover;
+    z-index: 150;
     padding: 0.5rem;
+    margin: 0.2rem;
+    background: #262626;
+    color: white;
+    box-shadow: 0.1rem 0.1rem 0.1rem 0.2rem #00000080;
+    font-family: "Proxima Nova";
+    font-size: 0.8rem;
+    
+}
+
+#popup-title {
+    font-style: italic;
+    margin-bottom: 0.2rem;
+}
+
+#popup-body {
+    white-space: pre-line;
+}
+
+#play-by-play-box {
+    
+    width: 61%;
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+    align-items: start;
+    position: absolute;
+    top: 0;
+    right: 0;
+    z-index: 10;
+    gap: 0.1rem;
+}
+
+.pbp-line {
+    color: white;
+    font-family: "Proxima Nova";
+    font-size: 0.75rem;
     width: 100%;
-    margin: .2rem;
+    padding: 1% 0;
+    opacity: 100%;
+    transition: opacity 0.5s linear;
+    text-align: center;
+    background: #000000e0
+}
+
+.pbp-line.enter {
+    opacity: 0%;
+}
+
+#stat-box-surface {
+    display: flex;
+    flex-direction: row;
+    align-items: start;
+    align-content: flex-start;
+    justify-content: start;
+    flex-wrap: wrap;
+    background: var(--field-td);
+    position: relative;
+    height: auto;
+    padding-bottom: 1rem;
+    
+}
+
+#stat-box-logo {
+    width: 100%;
+}
+
+.stat-box-logo {
+    width: 20%;
+    height: 20%;
+    position: absolute;
+    top: 0.75rem;
+    right: 3%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    aspect-ratio: 1 / 1;
+}
+
+
+#stat-box-demo {
+    font-family: "Proxima Nova";
+    font-size: 0.6rem;
+    color: #AAAAAA;
+    width: 100%;
+    padding: 0 0.5rem;
+}
+
+#stat-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    justify-self: center;
+    width: 40%;
+}
+
+.stat-box-photo {
+    width: 75%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    z-index: -1;
+    display: flex;
+    flex-direction: column;
+    justify-content: end;
+}
+
+#stat-box-headshot {
+    width: 100%;
+    /*aspect-ratio: 1 / 1;*/
+    display: block;
+    object-fit: contain;
+}
+
+#stat-box-content {
+    width: 100%;
+    background-image: linear-gradient(135deg, #ffffff 0%, #f1f0ed 18%, #e5e4e2 36%, #ffffff 50%, #d5d6d2 68%, #e5e4e2 85%, #f4f4f2 100%);
+    font-family: "Proxima Nova";
+    font-size: 0.7rem;
+    border: .1rem solid var(--tp);
+    box-shadow: 5px 5px 10px #00000060;
+}
+
+
+
+#stat-box-surface::before {
+    width: 102%;
+    height: 102%;
+    background-image: linear-gradient(random(0deg, 359deg), #b1b2b4 0%, #7a7b7f random(15%, 35%), #F0F0F0 random(40%, 60%), #a7a8ac random(65%, 85%), #ededed 100%);
+    position: absolute;
+    content: "";
+    border: .5px solid #ededed;
+    z-index: -1;
+    transform: translate(-1%, -1%);
+    
+}
+
+#stat-box-surface.lo::before {
+    background-image: linear-gradient(random(0deg, 359deg), #c4a588 0%, #895b40 random(23%, 43%), #a98a71 random(56%, 76%), #8b5d3b 100%);
+    border: .5px solid #8b5d3b;
+}
+
+#stat-box-surface.hi::before {
+    background-image: linear-gradient(random(0deg, 359deg), #fff67e 0%, #d59d1c random(15%, 35%), #c99a1c random(40%, 60%), #ffee76 random(65%, 85%), #ffffff 100%);
+    border: .5px solid #ffee76;
+}
+
+#stat-box-surface.bat-surface {
+    background: var(--bat-td);
+}
+
+#stat-box-surface.field-surface {
+    background: var(--field-td);
+}
+
+.stat-head-half.box {
+    background: var(--field-tl);
+    color: var(--field-tl-text);
+}
+
+.stat-head.box {
+    background: var(--field-tl);
+    color: var(--field-tl-text);
+}
+
+#field-photos {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    padding: 0 5%;
+    pointer-events: none;
+}
+
+.field-photo-box {
+    height: 28%;
+    width: 28%;
+    display: flex;
+    align-items: start;
+    position: relative;
+    bottom: 2%;
+}
+
+.field-photo {
+    object-fit: contain;
+    width: 100%;
+}
+
+.field-captions {
+    height: 6.5%;
+    width: 100%;
+    position: absolute;
+    bottom: 0;
+    font-size: 0.5rem;
+    color: white;
+    font-family: "Proxima Nova";
+    display: flex;
+    justify-content: space-between;
+    align-items: end;
+    padding: 0 5%;
+}
+
+.field-caption {
+    height: 100%;
+    width: 28%;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    
 }

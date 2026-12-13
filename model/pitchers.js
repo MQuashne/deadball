@@ -3873,9 +3873,9 @@ export const pitchers = [
     "traits": []
   },
   {
-    "name": "Tyler SCWSeitzer",
+    "name": "Tyler Schweitzer",
     "first": "Tyler",
-    "last": "SCWSeitzer",
+    "last": "Schweitzer",
     "num": 62,
     "personId": "805326",
     "team": "CWS",

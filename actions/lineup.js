@@ -3,6 +3,7 @@ import { G } from '../model/game.js'
 import { teams } from '../model/teams.js'
 import { batters } from '../model/batters.js'
 import { pitchers } from '../model/pitchers.js'
+import { staticLookup } from '../model/espnLookup.js'
 
 const trait_map = {
   "P+": "Power Hitter",
@@ -54,7 +55,7 @@ const pd_map = {
 }
 
 const pd_value = {
-    "-D20": 0,
+  "-D20": 0,
   "-D12": 7,
   "-D8": 11,
   "-D4": 15,
@@ -63,6 +64,56 @@ const pd_value = {
   "D12": 31,
   "D20": 38
 }
+
+
+const SHEET_ID = "1JgczhD5VDQ1EiXqVG-blttZcVwbZd5_Ne_mefUGwJnk";
+const GID = "0";
+let lookup;
+
+function parseCSV(text) {
+  const rows = [];
+  let row = [],
+    field = "",
+    inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (inQuotes) {
+      if (c === '"' && text[i + 1] === '"') { field += '"';
+        i++; }
+      else if (c === '"') inQuotes = false;
+      else field += c;
+    } else if (c === '"') inQuotes = true;
+    else if (c === ",") { row.push(field);
+      field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field);
+      rows.push(row);
+      row = [];
+      field = "";
+    } else field += c;
+  }
+  if (field || row.length) { row.push(field);
+    rows.push(row); }
+  return rows;
+}
+
+export async function loadLookup() {
+  /*
+  const url = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=${GID}`;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const rows = parseCSV(await res.text());
+  
+  const lookup = {};
+  for (const r of rows.slice(1)) { // skip header row
+    const mlbId = (r[10] || "").replace(/[^\d]/g, ""); // K = index 10
+    if (mlbId) lookup[mlbId] = r[18]; // S = index 18
+  }
+  return lookup;
+  */
+}
+
 
 
 
@@ -86,37 +137,39 @@ export function defaultLineup(team) {
   });
   [...rotation, ...bullpen, ...pitcherReserve, pitcher].forEach((pi) => {
     //console.log(pi)
+    pi.espnId = lookup[String(pi.personId)]
     pi.ip = 0;
     pi.handBonus = false;
     pi.pdValue = pd_map[pi.PD];
     pi.tempPD = pi.PD;
     pi.tempPdValue = pd_map[pi.tempPD];
     pi.traitsLong = [];
-    pi.gameStats=[];
-    let val=pd_value[pi.PD];
+    pi.gameStats = [];
+    let val = pd_value[pi.PD];
     pi.traits.forEach((tr) => {
       pi.traitsLong.push(trait_map[tr]);
-      val+=trait_values[tr]*5;
+      val += trait_values[tr] * 5;
     });
     pi.restNeeded = 0;
     if (pi.type === "SP") {
-      pi.PV = val>=31 ? "PV+" : val<=11 ? "PV-" : "";
+      pi.PV = val >= 31 ? "PV+" : val <= 11 ? "PV-" : "";
     } else {
-      pi.PV = val>=37 ? "PV+" : val<=2 ? "PV-" : "";
+      pi.PV = val >= 37 ? "PV+" : val <= 2 ? "PV-" : "";
     }
   });
   
   [...order, ...bench, ...batterReserve].forEach((ba) => {
+    ba.espnId = lookup[String(ba.personId)]
     ba.tempBT = ba.BT;
     ba.tempOBT = ba.OBT;
     ba.traitsLong = [];
-    ba.gameStats=[];
+    ba.gameStats = [];
     let val = ba.BT;
     ba.traits.forEach((tr) => {
       ba.traitsLong.push(trait_map[tr])
-      val+=(5*trait_values[tr])
+      val += (5 * trait_values[tr])
     });
-    ba.BV = val>=31 ? "BV+" : val<=15 ? "BV-" : "";
+    ba.BV = val >= 31 ? "BV+" : val <= 15 ? "BV-" : "";
     
   })
   
@@ -131,7 +184,14 @@ export function defaultLineup(team) {
   }
 }
 
-export function rosterTeams() {
+export async function rosterTeams() {
+  //lookup = await loadLookup();
+  lookup = staticLookup;
+  //localStorage.setItem("lookupLocal",await loadLookup());
+  //lookup = await localStorage.getItem("lookupLocal");
+  
+  
+ // lookup= await localStorage.getItem("lookupLocal");
   teams.filter(tm => tm.league === "MLB").forEach((team) => {
     team.lineup = defaultLineup(team.code);
     team.currentBatterIndex = 0;

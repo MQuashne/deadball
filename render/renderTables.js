@@ -30,7 +30,7 @@ export const renderTable = {
     build: () => renderDefenseTable(),
     label: "Defense"
   },
-  error: {
+  close: {
     build: () => renderErrorTable(),
     label: "Close"
   }
@@ -115,7 +115,7 @@ export function renderDefenseTable() {
 function renderErrorTable() {
   const tableFragment = fragmentFromString(`<table id="swing-table" class="result-table"><th class="roll-col">Roll</th><th class="result-col">Result</th></table>`);
   
-  const errorTable = calculateTable["error"]();
+  const errorTable = calculateTable["close"]();
   const errorTableHtml = tableFragment.querySelector("table");
   
   errorTable.forEach((res, index) => {
