@@ -1,6 +1,6 @@
-import * as ut from '../../util.js'
-import { G } from '../../model/game.js'
-import { store } from '../../model/store.js'
+import * as ut from '../util.js'
+import { G } from '../model/game.js'
+import { store } from '../model/store.js'
 
 const pbpBox = ut.$t("play-by-play-box");
 let c;
