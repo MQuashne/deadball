@@ -297,7 +297,7 @@
               <div id="pitcher-last" class="board-name board-last-name pitcher"></div>
               <div id="pitcher-demo"><span id=pitcher-num></span> • <span id="pitcher-pos"></span> • <span id="pitcher-hand"></span> • <span id="pitcher-ip"></span></div>
               <div class="stat-head pitcher">Pitch Die</div>
-              <div class="stat-value pitcher"><span id="pd-old" class="stat-value old popup"></span><span id="pd-value"></span></div>
+              <div class="stat-value pitcher" id="pitcher-pd-values"><span id="pd-old" class="stat-value old popup"></span><span id="pd-value"></span></div>
               <div class="stat-head pitcher">Traits</div>
               <div id="pitcher-traits" class="player-traits">
               </div>
@@ -507,6 +507,8 @@
   <script src="dice/libs/cannon.min.js"></script>
   <script src="dice/libs/teal.js"></script>
   <script src="dice/dice.js" type='module'></script>
+  <script src="libraries/gsap/gsap.min.js"></script>
+  <script src="libraries/gsap/CustomEase.min.js"></script>
   <script src='main.js' type='module'></script>
   
   <!-- HTML TEMPLATES -->

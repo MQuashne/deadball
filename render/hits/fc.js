@@ -1,18 +1,30 @@
 import * as ut from '../../util.js'
 import { G } from '../../model/game.js'
+import { eventTimes, transferTimes } from '../../model/eventTimes.js'
 import { store } from '../../model/store.js'
-import { homeTeam, awayTeam, fieldTeam, batTeam, batter, pitcher, getFielderByPosition, getRunnerByLocation } from '../../actions/game.js';
+import { homeTeam, awayTeam, fieldTeam, batTeam, pitcher, getFielderByPosition, getRunnerByLocation } from '../../actions/game.js';
 import * as anim from './animateHit.js';
-import { positions } from '../../model/tables.js'
+import { positions } from '../../model/tables.js';
 import { PlayText } from '../pbp.js'
 
-/*
-4 pieces
 
-1: ball movement
-2: runner movement
-3: fielder movement
-4: throw movement
+/*
+ 
+F8S handled by CF
+
+3.87 s to location
+cf there in 2.2 sec, no problem.
+
+
+L89xd by center fielder
+4.12 ball
+ 4.27 run
+ 
+ get hit duration and if throw.
+ speed up fielder to 0.5 s before for no throw and 0.5s after for throw
+ 
+ no throw outs: get fielder there at least 0.5s before ball arrives
+
 */
 
 export async function playFc(pos = "x") {
@@ -20,24 +32,30 @@ export async function playFc(pos = "x") {
     const first = getFielderByPosition("1B");
     const second = getFielderByPosition("2B");
     const third = getFielderByPosition("3B");
+    const short = getFielderByPosition("SS");
     const catcher = getFielderByPosition("C");
+    const pitcher = getFielderByPosition("P");
     const mainRollBtn = ut.$t("main-roll-btn");
-    const lead = getRunnerByLocation(2, true);
+    const batter = getRunnerByLocation(1, false);
+    const leadRunner = getRunnerByLocation(2, true);
     let hit;
     let aPos;
+    let onSecond;
+    
+    const randomFielder = () => {
+        ut.randFrom(["1B", "2B", "3B", "SS", "LF", "CF", "RF"])
+    }
     let target;
-    let secondThrow;
+    let hitSpeed;
+    let transferSpeed;
+    let throwTime;
+    let fielderTime;
     
     function prepareHit() {
-        //Picks a fielder if none is given
-        
-        if (pos === "x") {
-            aPos = ut.randFrom(["1B", "2B", "3B", "SS", "LF", "CF", "RF"])
-        } else {
-            aPos = pos;
-        }
-        
-        hit = anim.hitList["1B"][aPos].find(h => h.p >= Math.random());
+        aPos = pos === "x" ? randomFielder() : pos;
+        //const playHitList = anim.hitList[G.game.lastStat] ?? anim.hitList["out"];
+        const playHitList = anim.hitList["sac"];
+        hit = playHitList[aPos].find(h => h.p >= Math.random());
         
         //Set default moves
         first.location = "1ST";
@@ -45,57 +63,72 @@ export async function playFc(pos = "x") {
         third.location = "3RD";
         catcher.location = "HOME";
         
-        //Move target fielder to the ball
+        if (["RF", "2B", "1B"].includes(aPos)) {
+            short.location = "2ND";
+            second.location = "2B";
+            onSecond = short;
+        } else {
+            short.location = "SS";
+            second.location = "2ND";
+            onSecond = second;
+        }
         
+        //Move target fielder to the ball
         target = getFielderByPosition(aPos);
         target.location = hit.hitLoc;
         
-        
+        hitSpeed = eventTimes[hit.hitLoc][hit.hitType];
+        transferSpeed = transferTimes[target.position][hit.hitType] + Number(hit.del ? hit.del : 0);
+        throwTime = eventTimes[hit.hitLoc]["2ND"] + 0.25;
+        fielderTime = eventTimes[hit.hitLoc][target.position] / .9;
+        console.log("orig fielder: " + String(fielderTime))
+        if (hit.hitType !== "G") {
+            fielderTime = fielderTime > hitSpeed ? hitSpeed - 0.2 : fielderTime;
+        }
+        target.dur = fielderTime;
+        console.log(hit);
+        console.log("hit: " + String(hitSpeed));
+        console.log("transfer: " + String(transferSpeed));
+        console.log("throw: " + String(throwTime));
+        console.log("total: " + String(hitSpeed + transferSpeed + throwTime));
+        console.log("fielder: " + String(fielderTime));
+        console.log(batter)
+        const message = new PlayText(`${batter.player.name} reaches on a fielder's choice. ${leadRunner.player.name} out at second.`);
     }
     
+    // remember: if ground ball throw to first
     async function playOutcome() {
-        
-        async function checkThrow(thrower, loc) {
-            await thrower.throwTo(loc);
-            if (loc === "2ND") {
-                const message2 = new PlayText(`${lead.player.name} out at second`);
-                const message = new PlayText(`${positions[target.position].name.charAt(0).toUpperCase() + positions[target.position].name.slice(1)} ${target.player.name} to ${positions["2B"].name} ${getFielderByPosition("2B").player.name}.`);
-                
-            }
-        }
-        
         ut.disable(mainRollBtn);
         try {
             await ut.nextFrame();
             
-            const hitP = anim.animateHit(hit.hitLoc, hit.hitType, false);
-            const message = new PlayText(`${batter.name} reaches on a fielder's choice.`);
+            //Hit, runners, ALL fielders go on hit
+            
+            let params = { loc: hit.hitLoc, type: hit.hitType, out: false, dur: hitSpeed * 1000 }
+            
+            const hitP = anim.animateHit(params);
+            
             const runnerP = Promise.all(G.game.runners.map(async r => {
                 await r.moveTo();
-                if (r.location >= 4) r.score();
+                if (r.location >= 4 && G.game.outs<2) r.score();
             }));
-            const fielderP = Promise.all(G.game.fielders.filter(f => f.position !== aPos).map(f => f.moveTo()));
+            const fielderP = Promise.all(G.game.fielders.map(f => f.moveTo(f.dur * 1000)));
             
-            const positionP = hitP.then(() =>
-                getFielderByPosition(aPos).moveTo()
-            );
+            //wait for ball and fielders to be in place
+            const fielded = Promise.all([hitP, fielderP]);
             
-            const throwsP = (async () => {
-                    await Promise.all([hitP, fielderP, positionP]);
-                    await checkThrow(target, "2ND");
-                    lead.runningOut(); 
-                    await ut.delay(500); 
-                    await checkThrow(getFielderByPosition("2B"), "1ST");
-                    return true;
-            })();
-        
-        await Promise.all([runnerP, throwsP]);
-        
-    } finally {
-        ut.enable(mainRollBtn);
+            //then throw to first
+            fielded.then(async () => {
+                let throwParams = { loc: "2ND", dur: eventTimes[hit.hitLoc]["2ND"] * 1000 + 250, transfer: transferTimes[aPos][hit.hitType] * 1000 };
+                await target.throwTo(throwParams);
+                const throwMessage = new PlayText(`${ut.caps(positions[target.position].name)} ${target.player.name} to ${positions[onSecond.player.fieldPos].name} ${onSecond.player.name}. `);
+                leadRunner.runningOut();
+            })
+        } finally {
+            ut.enable(mainRollBtn);
+        }
     }
-}
-
-await prepareHit();
-playOutcome();
+    
+    await prepareHit();
+    playOutcome();
 }

@@ -120,7 +120,7 @@ export function calculateDefenseTable() {
   const defenseTable = structuredClone(defaultDefenseTable);
   const defAdd = fielder.D === "D+" ? 1 : fielder.D === "D-" ? -1 : 0;
   defenseTable[0].stat = stat;
-  defenseTable[0].outcome = `E${positions[fielder.fieldPos].num} ${hits[stat].text} (Run+${runAdvance+1})`;
+  defenseTable[0].outcome = `E${positions[fielder.position].num} ${hits[stat].text} (Run+${runAdvance+1})`;
   defenseTable[0].runAdvance = runAdvance + 1;
   
   defenseTable[1].stat = stat;

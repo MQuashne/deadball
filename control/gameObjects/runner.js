@@ -4,6 +4,7 @@ import { store } from '../../model/store.js'
 import { play } from '../../render/animation.js'
 import { PlayText } from '../../render/pbp.js'
 import * as anim from '../../render/hits/animateHit.js'
+import {pitcherStat, pitcher} from '../../actions/game.js'
 
 export class Runner {
     constructor(player, location = 0) {
@@ -61,6 +62,9 @@ export class Runner {
             }
         });
         store.emit("run:scored", this.player)
+        if (this.earned) {
+            pitcherStat(this.earned).ER++;
+        }
         this.remove();
     }
     
@@ -111,6 +115,8 @@ export class Runner {
         store.update(state => {
             state.game.outs++; 
         }, ["player:out", this]);
+        pitcherStat().outs++
+       
         this.remove();
     }
 }

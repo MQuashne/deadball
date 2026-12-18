@@ -39,7 +39,7 @@ export const BASE_LOCATIONS = {
 
 
 const HOME = { left: 50, top: 90.824 }; // percent of #fielders
-const SHADOW = { width: 2.4, height: 1, offsetY: 0.8, opacity: 0.9 }; // % of #fielders
+const SHADOW = { width: 2.4, height: 1, offsetY: 0.8, opacity: 0.5 }; // % of #fielders
 
 export let ballAnim;
 export let shadowAnim;
@@ -75,7 +75,7 @@ function getShadow(ball) {
  * @param {'G'|'L'|'F'|'P'} type
  * @returns {Animation}
  */
-export function animateHit({ loc, type = 'G', out = false, dur = null }) {
+export function animateHit(loc, type = 'G', out = false, dur = null) {
   const [x, y] = [locations[loc].x, locations[loc].y]
   const ball = $t("ball");
   const cfg = HIT_TYPES[type] || HIT_TYPES.G;
@@ -93,9 +93,55 @@ export function animateHit({ loc, type = 'G', out = false, dur = null }) {
   
   const dist = Math.sqrt((START.left - x) ** 2 + (START.top - y) ** 2);
   
+  const BASE_DIST = 60; // roughly plate to the outfield, in % units
+  if (!dur) {
+    if (type === "F" || type === "P") {
+      dur = Math.max(cfg.duration * (dist / BASE_DIST), 0.400);
+    } else if (type === "L") {
+      dur = dist / 65;
+    } else if (type === "G") {
+      dur = dist / 40;
+    } else {
+      dur = dist / 60;
+    }
+  }
+  
+  //---------
+  const ballTl = gsap.timeline();
+  const p = { t: 0 };
+  
+  //ball
+  ballTl.to(p, {
+    t: 1,
+    duration: dur,
+    ease: "none",
+    onUpdate: () => {
+      const arc = 4 * p.t * (1 - p.t);
+      ball.style.left = `${START.left + (x - START.left) * p.t}%`;
+      ball.style.top = `${START.top + (y - START.top) * p.t - cfg.lift * arc}%`;
+      ball.style.transform = `translate(-50%, -50%) scale(${1 + (cfg.peakScale - 1) * arc})`;
+    }
+  }, 0);
   
   
-  for (let i = 0; i <= steps; i++) {
+  //shadow
+  ballTl.to(p, {
+    t: 1,
+    duration: dur ? dur : cfg.duration / 1000,
+    ease: "none",
+    onUpdate: () => {
+      const arc = 4 * p.t * (1 - p.t);
+      const height01 = cfg.lift ? arc : 0;
+      const groundTop = START.top + (y - START.top) * p.t;
+      shadow.style.left = `${START.left + (x - START.left) * p.t}%`;
+      shadow.style.top = `${groundTop + SHADOW.offsetY}%`;
+      shadow.style.opacity = SHADOW.opacity * (1 - 0.6 * height01),
+        shadow.style.transform = `translate(-50%, -50%) scale(${1 - 0.4 * height01})`;
+    }
+  }, 0);
+  //-------------
+  
+  /*for (let i = 0; i <= steps; i++) {
     const t = i / steps;
     const arc = 4 * t * (1 - t); // 0 -> 1 (at midpoint) -> 0
     
@@ -112,7 +158,7 @@ export function animateHit({ loc, type = 'G', out = false, dur = null }) {
       transform: `translate(-50%, -50%) scale(${1 + (cfg.peakScale - 1) * arc})`,
     });
     // Shadow: stays on the ground, shrinks and fades as the ball rises
-    const height01 = cfg.lift ? arc : 0;
+    //const height01 = cfg.lift ? arc : 0;
     shadowFrames.push({
       left: `${left}%`,
       top: `${groundTop + SHADOW.offsetY}%`,
@@ -121,18 +167,7 @@ export function animateHit({ loc, type = 'G', out = false, dur = null }) {
     });
   }
   
-  const BASE_DIST = 60; // roughly plate to the outfield, in % units
-  if (!dur) {
-    if (type === "F" || type === "P") {
-      dur = Math.max(cfg.duration * (dist / BASE_DIST), 400);
-    } else if (type === "L") {
-      dur = dist * 1000 / 65;
-    } else if (type === "G") {
-      dur = dist * 1000 / 40;
-    } else {
-      dur = dist * 1000 / 60;
-    }
-  }
+  
   
   
   const opts = {
@@ -160,6 +195,8 @@ export function animateHit({ loc, type = 'G', out = false, dur = null }) {
     play(shadow, shadowFrames, opts),
     play(ball, ballFrames, opts),
   ])
+  */
+  return ballTl;
 }
 
 export async function animateThrow({ loc, out = false, transfer = 350, dur = null }) {
@@ -173,7 +210,7 @@ export async function animateThrow({ loc, out = false, transfer = 350, dur = nul
     		store.emit("runner:out", base);
     	})
     }*/
-  }, transfer)
+  }, 0)
   
 }
 
@@ -206,13 +243,17 @@ export function resetBall() {
 export const positions = {
   "P": { x: 50, y: 62.588 },
   "C": { x: 50, y: 96.176 },
-  "1B": { x: 80.59, y: 55.44 },
-  "2B": { x: 70, y: 35 },
-  "3B": { x: 19.41, y: 55.44 },
-  "SS": { x: 30, y: 35 },
-  "LF": { x: 10, y: 20 },
-  "CF": { x: 50, y: 10 },
-  "RF": { x: 90, y: 20 },
+  //"1B": { x: 80.59, y: 55.44 },
+  "1B": {x:79.45,y:48.73},
+  //"2B": { x: 70, y: 35 },
+  "2B": {x:64.15,y:24.26},
+  //"3B": { x: 19.41, y: 55.44 },
+  "3B": {x:21.63,y:43.6},
+  //"SS": { x: 30, y: 35 },
+  "SS": {x:35.85,y:24.26},
+  "LF": { x: 11, y: 14.5 },
+  "CF": { x: 50, y: 8 },
+  "RF": { x: 89, y: 14.5 },
   "home": { x: 75, y: 80 },
   "away": { x: 25, y: 80 }
 }

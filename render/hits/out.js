@@ -5,7 +5,9 @@ import { store } from '../../model/store.js'
 import { homeTeam, awayTeam, fieldTeam, batTeam, pitcher, getFielderByPosition, getRunnerByLocation } from '../../actions/game.js';
 import * as anim from './animateHit.js';
 import { positions } from '../../model/tables.js';
-import { PlayText } from '../pbp.js'
+import { PlayText } from '../pbp.js';
+
+gsap.registerPlugin(CustomEase)
 
 
 /*
@@ -27,6 +29,16 @@ L89xd by center fielder
 
 */
 
+let hitSpeed;
+let transferSpeed;
+let throwTime;
+let fielderTime;
+const SPEED_MULT = 0.8;
+let REAX_TIME = 1;
+let tl = gsap.timeline();
+let totalField;
+let totalRun;
+
 export async function playOut(pos = "x") {
     const ball = ut.$t("ball");
     const first = getFielderByPosition("1B");
@@ -34,27 +46,34 @@ export async function playOut(pos = "x") {
     const third = getFielderByPosition("3B");
     const short = getFielderByPosition("SS");
     const catcher = getFielderByPosition("C");
-    const pitcher = getFielderByPosition("P");
     const mainRollBtn = ut.$t("main-roll-btn");
-    const batter = getRunnerByLocation(1, true);
+    const batterObj = G.game.runners.find(r => r.player === batter);
     let hit;
     let aPos;
+    let target;
+    
+    // 1) First to second, standing stop
+    CustomEase.create("standUp", "M0,0 C0.04,0 0.08,0.024 0.12,0.057 0.197,0.121 0.273,0.218 0.35,0.319 0.455,0.458 0.56,0.607 0.665,0.757 0.777,0.915 0.888,1 1,1");
+    
+    // 2) First to second, slide
+    CustomEase.create("slide", "M0,0 C0.04,0 0.08,0.02 0.12,0.05 0.197,0.106 0.273,0.193 0.35,0.285 0.501,0.465 0.651,0.667 0.802,0.866 0.868,0.953 0.934,1 1,1");
+    
+    // 3) Home to first, reaction then run through
+    CustomEase.create("runThrough", "M0,0 C0.041,0 0.082,0 0.123,0 0.182,0 0.241,0.045 0.3,0.102 0.384,0.182 0.468,0.289 0.552,0.398 0.701,0.591 0.851,0.796 1,1");
     
     const randomFielder = () => {
         ut.randFrom(["1B", "2B", "3B", "SS", "LF", "CF", "RF"])
     }
-    let target;
-    let hitSpeed;
-    let transferSpeed;
-    let throwTime;
-    let fielderTime;
     
     function prepareHit() {
         aPos = pos === "x" ? randomFielder() : pos;
         //const playHitList = anim.hitList[G.game.lastStat] ?? anim.hitList["out"];
-        const playHitList = anim.hitList["out"];
-        hit = playHitList[aPos].find(h => h.p >= Math.random());
-        
+        hit = anim.hitList[type][aPos].find(h => h.p >= Math.random());
+        hit.x = anim.locations[hit.hitLoc].x;
+        hit.y = anim.locations[hit.hitLoc].y;
+        if (type === "2B") { hit.throw = "2ND" }
+        if (type === "1B") { hit.throw = "1ST" }
+        if (type === "3B") { hit.throw = "3RD" }
         //Set default moves
         first.location = "1ST";
         second.location = "2ND";
@@ -68,13 +87,56 @@ export async function playOut(pos = "x") {
             short.location = "SS";
             second.location = "2ND"
         }
+        hitSpeed = eventTimes[hit.hitLoc][hit.hitType];
         
         //Move target fielder to the ball
         target = getFielderByPosition(aPos);
         target.location = hit.hitLoc;
         
+        fielderTime = eventTimes[hit.hitLoc][target.position];
+        
+        if (hit.throw) {
+            transferSpeed = transferTimes[target.position][hit.hitType] + Number(hit.del ? hit.del : 0); // hit.throw ? transferTimes[target.position][hit.hitType] : 0;
+            throwTime = eventTimes[hit.hitLoc][hit.throw] + (["LF", "CF", "RF"].includes(target.position) ? 0.5 : 0);
+        } else {
+            transferSpeed = 0;
+            throwTime = 0;
+        }
+        totalField = fielderTime + throwTime + transferSpeed + REAX_TIME;
+        totalRun = 0.3 + (batterObj.location - batterObj.el.dataset.location) * 4;
+        
+        if (hit.throw && totalField > totalRun) {
+            const diff = totalField - totalRun + 0.1;
+            const mult = 1 - diff / totalField;
+            fielderTime *= mult;
+            throwTime *= mult;
+            transferSpeed *= mult;
+            REAX_TIME *= mult;
+            totalField = fielderTime + throwTime + transferSpeed + REAX_TIME;
+            console.warn("diff fixed");
+        }
+        
+        console.table({
+            "hit type": hit.hitType,
+            "hit loc": hit.hitLoc,
+            "hit lands": hitSpeed,
+            "fielder starts": REAX_TIME,
+            "fielder arrives": fielderTime + REAX_TIME,
+            "transfer": transferSpeed,
+            "throw": throwTime,
+            "total": fielderTime + throwTime + transferSpeed + REAX_TIME,
+            "runner leaves": 0.3,
+            "runner arrives": 0.3 + (batterObj.location - batterObj.el.dataset.location) * 4,
+            "throw too early": (fielderTime + throwTime + transferSpeed + REAX_TIME) < (0.3 + (batterObj.location - batterObj.el.dataset.location) * 4)
+        })
+        
+        //------
         hitSpeed = eventTimes[hit.hitLoc][hit.hitType];
-        transferSpeed = transferTimes[target.position][hit.hitType] + Number(hit.del ? hit.del : 0);
+        transferSpeed = transferTimes[target.position][hit.hitType];
+        if (hit.del) {
+            transferSpeed += hit.del;
+            console.log("delay: " + hit.del)
+        }
         throwTime = hit.throw ? eventTimes[hit.hitLoc]["1ST"] : 0;
         fielderTime = eventTimes[hit.hitLoc][target.position] / .9;
         console.log("origFielder: " + fielderTime)
@@ -102,7 +164,8 @@ export async function playOut(pos = "x") {
             
             async function checkThrow() {
                 if (hit.throw) {
-                    let throwParams = { loc: "1ST", dur: throwTime * 1000, transfer: transferSpeed };
+                    let throwParams = { loc: "1ST", dur: throwTime * 1000, transfer: transferSpeed * 1000 };
+                    console.log("DISPATCH THROW");
                     await target.throwTo(throwParams);
                     if (target.position !== "1B") {
                         const message = new PlayText(`${ut.caps(positions[target.position].name)} ${target.player.name} to ${positions["1B"].name} ${getFielderByPosition("1B").player.name}.`);
@@ -126,7 +189,7 @@ export async function playOut(pos = "x") {
             }));
             
             const fielderP = Promise.all(G.game.fielders.map(f => f.moveTo(f.dur * 1000)));
-            
+            console.log("FIELDED")
             //wait for ball and fielders to be in place
             const fielded = Promise.all([hitP, fielderP]);
             

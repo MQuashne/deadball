@@ -139,7 +139,7 @@ export async function playSacrifice(pos = "x") {
                 if (['LF', 'CF', 'RF'].includes(aPos)) {
                     const sacRunnerP = Promise.all(G.game.runners.filter(r => !r.out).map(async r => {
                         await r.moveTo();
-                        if (r.location >= 4) r.score();
+                        if (r.location >= 4 && G.game.outs<2) r.score();
                     }));
                     let throwLoc = ['1ST','2ND','3RD','HOME'][Math.max(...G.game.runners.filter(r => !r.out).map(r => r.location))-1];
                     console.log("throw to: " + throwLoc)

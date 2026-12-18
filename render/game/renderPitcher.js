@@ -43,9 +43,9 @@ export function renderPitcher() {
             }, { once: true })
         })
     });
-         //  $t("pitcher-photo").src = (`https://a.espncdn.com/combiner/i?img=/i/headshots/mlb/players/full/${pitcher.espnId}.png`);
+    $t("pitcher-photo").src = (`https://a.espncdn.com/combiner/i?img=/i/headshots/mlb/players/full/${pitcher.espnId}.png`);
     
-    $t("field-caption-pitcher").textContent=`${pitcher.type}: ${pitcher.first[0]}. ${pitcher.last}`;
+    $t("field-caption-pitcher").textContent = `${pitcher.type}: ${pitcher.first[0]}. ${pitcher.last}`;
 }
 
 export const pitcherTraits = {
@@ -54,4 +54,45 @@ export const pitcherTraits = {
     "CN+": { trait: "Control Pitcher", effect: "-2 to opposing batter's OBT. BT is not affected." },
     "ST+": { trait: "Great Stamina", effect: "Wait one additional inning before losing levels on their Pitch Die due to fatigue." },
     "CN-": { trait: "Wild", effect: "+3 to opposing batter's OBT." }
+}
+
+export const pdExplain = {
+    "threeScoreless": { desc: "Pitched three consecutive scoreless innings", sym: "+" },
+    "jamEscape": { desc: "Escaped a bases-loaded no-out jam with no runs", sym: "+" },
+    "threeUpDown": { desc: "Three up, three Ks", sym: "+" },
+    "gbLoaded":{desc: "Groundball Machine with bases loaded", sym: "+"},
+    "handBonus": { desc: "Same-handed batter", sym: "+" },
+    "threeRunInning": { desc: "Allowed 3+ runs in an inning", sym: "-" },
+    "fourRunTwoInning": { desc: "Allowed 4+ runs in two innings", sym: "-" },
+    "runsOverFour": { desc: "Runs over four", sym: "-" },
+    "inningsOverSix": { desc: "Innings pitched  over six", sym: "-" },
+    "rpRuns": { desc: "Runs allowed", sym: "-" },
+    "rpThreeOuts": { desc: "Three outs", sym: "-" }
+}
+
+export function explainPD() {
+    const pdBox = $t("pitcher-pd-values");
+    const pdBound = pdBox.getBoundingClientRect();
+    popup.style.bottom = "unset";
+    popup.style.left = `${pdBound.left}px`;
+    popup.style.top = `${pdBound.top + 1.5*pdBound.height}px`;
+    mainOverlay.classList.add("clear");
+    $t("popup-title").textContent = `Pitch Die`;
+    $t("popup-body").textContent = "";
+    const basePD = $n("div", "pd-line", $t("popup-body"));
+    basePD.textContent = `Base Die: ${pitcher.PD}`;
+    Object.keys(pitcher.pdImpacts).forEach(k => {
+        if (pitcher.pdImpacts[k] === 0) return;
+        const pdLine = $n("div", "pd-line", $t("popup-body"));
+        pdLine.textContent = `${pdExplain[k].sym}${pitcher.pdImpacts[k]}${'\u00A0'.repeat(4)}${pdExplain[k].desc}`;
+    });
+    const newPD = $n("div", "pd-line", $t("popup-body"));
+    newPD.textContent = `Current Die: ${pitcher.tempPD}`;
+    show(mainOverlay);
+    show(popup);
+    mainOverlay.addEventListener("click", () => {
+        mainOverlay.classList.remove("clear");
+        hide(mainOverlay);
+        hide(popup);
+    }, { once: true })
 }

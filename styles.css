@@ -1788,6 +1788,15 @@ GAME BOARD
     font-style: italic;
 }
 
+.stat-pd {
+    color: white;
+font-family: "Proxima Nova";
+font-size: 0.6rem;
+width: 50%;
+text-align: left;
+font-style: italic;
+}
+
 .player-traits {
     display: flex;
     width: 100%;
@@ -3189,6 +3198,10 @@ tr.result {
 
 #popup-body {
     white-space: pre-line;
+}
+
+.pd-line {
+    width:100%;
 }
 
 #play-by-play-box {

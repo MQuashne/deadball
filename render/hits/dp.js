@@ -86,7 +86,7 @@ export async function playDp(pos = "x") {
         console.log("total: " + String(hitSpeed + transferSpeed + throwTime));
         console.log("fielder: " + String(fielderTime));
         
-        const message = new PlayText(`${batter.player.name} ${anim.HIT_TYPES[hit.hitType].verb} reaches on a fielder's choice.`);
+        const message = new PlayText(`${batter.player.name} ${anim.HIT_TYPES[hit.hitType].verb} grounds into a double play. ${leadRunner.player.name} out at second.`);
     }
     
     // remember: if ground ball throw to first
@@ -94,25 +94,9 @@ export async function playDp(pos = "x") {
         ut.disable(mainRollBtn);
         try {
             await ut.nextFrame();
-            
-            async function checkThrow() {
-                if (hit.throw) {
-                    let throwParams = { loc: "1ST", dur: throwTime * 1000, transfer: transferSpeed };
-                    await target.throwTo(throwParams);
-                    if (target.position !== "1B") {
-                        const message = new PlayText(`${ut.caps(positions[target.position].name)} ${target.player.name} to ${positions["1B"].name} ${getFielderByPosition("1B").player.name}.`);
-                    } else {
-                        const message = new PlayText(`${ut.caps(positions[target.position].name)} ${target.player.name} to ${positions["P"].name} ${getFielderByPosition("P").player.name}.`)
-                    }
-                } else if (target.position === "1B") {
-                    target.location = "1ST";
-                    await target.moveTo(null, true);
-                }
-            }
             //Hit, runners, ALL fielders go on hit
             
             let params = { loc: hit.hitLoc, type: hit.hitType, out: false, dur: hitSpeed * 1000 }
-            
             const hitP = anim.animateHit(params);
             
             const runnerP = Promise.all(G.game.runners.map(async r => {
@@ -128,12 +112,17 @@ export async function playDp(pos = "x") {
             
             let throwParams = { loc: "2ND", dur: throwTime * 1000, transfer: transferSpeed * 1000 };
             console.log(throwParams)
+            const message = new PlayText(`${ut.caps(positions[target.position].name)} ${target.player.name} to ${positions[onSecond.player.fieldPos].name} ${onSecond.player.name}. `);
+            
             await target.throwTo(throwParams);
             leadRunner.runningOut()
             first.location = "1ST";
             first.moveTo();
             
             throwParams = { loc: "1ST", dur: 690, transfer: transferTimes[onSecond.position]["T"]*1000 };
+            
+            const message2 = new PlayText(`${ut.caps(positions[onSecond.position].name)} ${onSecond.player.name} to ${positions["1B"].name} ${first.player.name}. `);
+            
             await onSecond.throwTo(throwParams);
             batter.runningOut();
             

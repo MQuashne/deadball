@@ -111,10 +111,10 @@ export class Fielder {
         
     }
     
-    async throwTo({ loc, dur = null, transfer = 350 }) {
+    async throwTo({ loc, dur = null, transfer = 0 }) {
         let c = 0;
         await delay(transfer);
-        await animateHit({ loc: loc, type: "T", dur: dur, transfer: transfer });
+        await animateHit({ loc: loc, type: "T", dur: dur});
     }
     
     reset() {

@@ -92,7 +92,7 @@ export const defaultCritHitTable = [
 ]
 
 export const defaultDefenseTable = [
-  { min: 1, max: 2, hitChange: 0, out: false, play: "E", outcome:"Error (Runners+1)", code:"endAB" },
+  { min: 1, max: 2, hitChange: 0, out: false, play: "E", outcome:"Error (Runners+1)", code:"endAB"},
   { min: 3, max: 9, hitChange: 0, runChange: 0, out: false, play: "", code:"endAB" },
   { min: 10, max: 11, hitChange: -1, runChange: -1, out: false, play: "", code:"endAB" },
   { min: 12, max: 12, hitChange: 0, runChange: 0, out: true, play: "PO", code:"endAB", outcome:"Out",stat: "out" }
@@ -149,3 +149,72 @@ sacrifice:
 homer:
 [bame] homers on a fly ball to [left/center/right/left center/etc]
 */
+
+
+
+
+export const transferTimes = {
+  "P": {
+    "G": 1,
+    "L": 0.9,
+    "P": 1.1,
+    "F": "",
+    "T": 0.9
+  },
+  "C": {
+    "G": 1,
+    "L": "",
+    "P": 1,
+    "F": "",
+    "T": 0.7
+  },
+  "1B": {
+    "G": 0.9,
+    "L": 0.8,
+    "P": 1,
+    "F": 1,
+    "T": 0.8
+  },
+  "2B": {
+    "G": 0.7,
+    "L": 0.7,
+    "P": 1,
+    "F": 1,
+    "T": 0.6
+  },
+  "3B": {
+    "G": 0.8,
+    "L": 0.8,
+    "P": 1,
+    "F": 1,
+    "T": 0.8
+  },
+  "SS": {
+    "G": 0.7,
+    "L": 0.7,
+    "P": 1,
+    "F": 1,
+    "T": 0.6
+  },
+  "LF": {
+    "G": 1.4,
+    "L": 1.2,
+    "P": 1.1,
+    "F": 1.1,
+    "T": 1
+  },
+  "CF": {
+    "G": 1.3,
+    "L": 1.2,
+    "P": 1.1,
+    "F": 1.1,
+    "T": 1
+  },
+  "RF": {
+    "G": 1.4,
+    "L": 1.2,
+    "P": 1.1,
+    "F": 1.1,
+    "T": 1
+  }
+}

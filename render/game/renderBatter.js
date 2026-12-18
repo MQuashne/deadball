@@ -30,7 +30,6 @@ export function renderBatter() {
         
         on(trait, "click", () => {
             const statBound = trait.getBoundingClientRect();
-            console.log(statBound)
             mainOverlay.classList.add("clear");
             $t("popup-title").textContent = batterTraits[tr].trait;
             $t("popup-body").textContent = batterTraits[tr].effect;
@@ -50,7 +49,7 @@ export function renderBatter() {
     });
     
     
-    //$t("batter-photo").src = (`https://a.espncdn.com/combiner/i?img=/i/headshots/mlb/players/full/${batter.espnId}.png`);
+    $t("batter-photo").src = (`https://a.espncdn.com/combiner/i?img=/i/headshots/mlb/players/full/${batter.espnId}.png`);
    
     
     $t("field-caption-batter").textContent = `${batTeam.lineup.order.findIndex((p) => p===batter)+1}: ${batter.first[0]}. ${batter.last}`;

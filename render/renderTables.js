@@ -42,7 +42,7 @@ export function renderSwingTable() {
   const tableFragment = fragmentFromString(`<table id="swing-table" class="result-table"><th class="roll-col">Roll</th><th class="result-col">Result</th></table>`);
   
   //const swingTable = calculateSwingTable(batter);
-  const swingTable = calculateTable["swing"]()
+  const swingTable = G.game.swingTable//calculateTable["swing"]()
   const swingTableHtml = tableFragment.querySelector("table");
   swingTableHtml.querySelector(".roll-col").textContent = "MSS";
   swingTable.forEach((res, index) => {
@@ -62,6 +62,7 @@ export function renderSwingTable() {
     const outcomeCell = $n("td", "", newRow);
     outcomeCell.textContent = res.outcome;
   });
+
   return swingTableHtml;
 }
 
