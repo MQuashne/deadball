@@ -1,4 +1,4 @@
-Hold
+
 import * as ut from '../../util.js'
 import { G } from '../../model/game.js'
 import { eventTimes, transferTimes } from '../../model/eventTimes.js'
@@ -97,7 +97,7 @@ adjust as needed.
 
 */
 
-let tl = gsap.timeLine()
+let tl = gsap.timeline()
 
 
 export async function playOut(pos = "x") {
@@ -181,7 +181,7 @@ export async function playOut(pos = "x") {
         }
                //Move target fielder to the ball
                
-        if (!hit.throw && hit.hitType!=="G" && v.fl>v.hx {
+        if (!hit.throw && hit.hitType!=="G" && v.fl>v.hx) {
             v.fl = v.hx-0.1;
             console.warn("diff fixed");
         }
@@ -226,3 +226,4 @@ export async function playOut(pos = "x") {
     playOutcome();
 }
 
+}
