@@ -6,7 +6,6 @@ import { homeTeam, awayTeam, fieldTeam, batTeam, batter, pitcher, getFielderByPo
 import * as anim from './animateHit.js';
 import { positions } from '../../model/tables.js';
 import { PlayText } from '../pbp.js';
-//import { GSDevTools } from "../../gsap/GSDevTools";
 
 gsap.registerPlugin(CustomEase);
 gsap.registerPlugin(GSDevTools);
