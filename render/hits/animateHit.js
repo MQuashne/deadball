@@ -2476,198 +2476,236 @@ const fcHits = {
   {
     "hitType": "G",
     "hitLoc": "3",
-    "p": 0.33
+    "p": 0.33,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "34",
-    "p": 0.67
+    "p": 0.67,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "34S",
-    "p": 0.83
+    "p": 0.83,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "3S",
-    "p": 1
+    "p": 1,
+    throw:"2ND"
   }],
   "2B": [
   {
     "hitType": "G",
     "hitLoc": "34",
-    "p": 0.39
+    "p": 0.39,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "4",
-    "p": 0.84
+    "p": 0.84,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "4M",
-    "p": 0.91
+    "p": 0.91,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "4D",
-    "p": 0.93
+    "p": 0.93,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "34D",
-    "p": 0.94
+    "p": 0.94,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "6M",
-    "p": 0.96
+    "p": 0.96,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "4MD",
-    "p": 0.97
+    "p": 0.97,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "4MS",
-    "p": 0.99
+    "p": 0.99,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "4S",
-    "p": 1
+    "p": 1,
+    throw:"2ND"
   }],
   "3B": [
   {
     "hitType": "G",
     "hitLoc": "56",
-    "p": 0.52
+    "p": 0.52,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "5",
-    "p": 0.71
+    "p": 0.71,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "56S",
-    "p": 0.88
+    "p": 0.88,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "6",
-    "p": 0.94
+    "p": 0.94,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "6S",
-    "p": 0.97
+    "p": 0.97,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "5S",
-    "p": 1
+    "p": 1,
+    throw:"2ND"
   }],
   "SS": [
   {
     "hitType": "G",
     "hitLoc": "6",
-    "p": 0.69
+    "p": 0.69,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "6M",
-    "p": 0.82
+    "p": 0.82,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "56",
-    "p": 0.88
+    "p": 0.88,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "6D",
-    "p": 0.9
+    "p": 0.9,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "6S",
-    "p": 0.94
+    "p": 0.94,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "4M",
-    "p": 0.96
+    "p": 0.96,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "6MS",
-    "p": 0.99
+    "p": 0.99,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "4",
-    "p": 1
+    "p": 1,
+    throw:"2ND"
   }],
   "LF": [
   {
     "hitType": "G",
     "hitLoc": "78",
-    "p": 0.25
+    "p": 0.25,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "78S",
-    "p": 0.63
+    "p": 0.63,
+    throw:"2ND"
   },
   {
-    "hitType": "L",
+    "hitType": "G",
     "hitLoc": "7",
-    "p": 0.75
+    "p": 0.75,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "7S",
-    "p": 0.88
+    "p": 0.88,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "7LS",
-    "p": 1
+    "p": 1,
+    throw:"2ND"
   }],
   "CF": [
   {
     "hitType": "G",
     "hitLoc": "8S",
-    "p": 0.75
+    "p": 0.75,
+    throw:"2ND"
   },
   {
-    "hitType": "L",
+    "hitType": "G",
     "hitLoc": "8D",
-    "p": 1
+    "p": 1,
+    throw:"2ND"
   }],
   "RF": [
   {
-    "hitType": "L",
+    "hitType": "G",
     "hitLoc": "9",
-    "p": 0.38
+    "p": 0.38,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "9S",
-    "p": 0.75
+    "p": 0.75,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "9",
-    "p": 0.88
+    "p": 0.88,
+    throw:"2ND"
   },
   {
     "hitType": "G",
     "hitLoc": "89",
-    "p": 1
+    "p": 1,
+    throw:"2ND"
   }]
 }
 
@@ -2675,97 +2713,116 @@ const sacHits = {
   "1B": [{
     hitType: "G",
     hitLoc: "3S",
-    p: 0.5
+    p: 0.5,
+    throw:""
   },
   {
     hitType: "G",
     hitLoc: "34S",
-    p: 1
+    p: 1,
+    throw:""
   }],
   "2B": [
   {
     hitType: "G",
     hitLoc: "34S",
-    p: .33
+    p: .33,
+    throw:"1ST"
   },
   {
     hitType: "G",
     hitLoc: "4S",
-    p: .66
+    p: .66,
+    throw:"1ST"
   }, {
     hitType: "G",
     hitLoc: "4MS",
-    p: 1
+    p: 1,
+    throw:"1ST"
   }],
   "SS": [
   {
     hitType: "G",
     hitLoc: "56S",
-    p: .33
+    p: .33,
+    throw:"1ST"
   },
   {
     hitType: "G",
     hitLoc: "6S",
-    p: .66
+    p: .66,
+    throw:"1ST"
   }, {
     hitType: "G",
     hitLoc: "6MS",
-    p: 1
+    p: 1,
+    throw:"1ST"
   }],
   "3B": [{
     hitType: "G",
     hitLoc: "56S",
-    p: 0.5
+    p: 0.5,
+    throw:"1ST"
   },
   {
     hitType: "G",
     hitLoc: "5S",
-    p: 1
+    p: 1,
+    throw:"1ST"
   }],
   "LF": [
   {
     hitType: "P",
     hitLoc: "7LD",
-    p: .33
+    p: .33,
+    throw:"2ND"
   },
   {
     hitType: "P",
     hitLoc: "7D",
-    p: .66
+    p: .66,
+    throw:"2ND"
   }, {
     hitType: "P",
     hitLoc: "78D",
-    p: 1
+    p: 1,
+    throw:"2ND"
   }],
   "CF": [
   {
     hitType: "P",
     hitLoc: "78D",
-    p: .33
+    p: .33,
+    throw:"2ND"
   },
   {
     hitType: "P",
     hitLoc: "8D",
-    p: .66
+    p: .66,
+    throw:"2ND"
   }, {
     hitType: "P",
     hitLoc: "89D",
-    p: 1
+    p: 1,
+    throw:"2ND"
   }],
   "RF": [
   {
     hitType: "P",
     hitLoc: "9LD",
-    p: .33
+    p: .33,
+    throw:"2ND"
   },
   {
     hitType: "P",
     hitLoc: "9D",
-    p: .66
+    p: .66,
+    throw:"2ND"
   }, {
     hitType: "P",
     hitLoc: "89D",
-    p: 1
+    p: 1,
+    throw:"2ND"
   }],
   
 }

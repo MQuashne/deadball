@@ -193,7 +193,7 @@ export function initBoard() {
         const d100 = randInt(0, 9); //Math.floor(batter.tempOBT / 10);
         const d10 = randInt(0, 9);
         const dPd = randInt(1, Number(pitcher.tempPD.slice(1)));
-        return [0, d10, dPd];
+        return [4, 4, 1];
       } else if (G.game.process === "def") {
         nextTableTab.click();
         //return [1];
@@ -207,7 +207,7 @@ export function initBoard() {
   on(sacButton, "click", () => {
     box.start_throw(() => {
       hide([...$a("roll-el")]);
-      return [4, 5, 1];
+      return [4, 3, 1];
     }, (notation) => outcome_map[G.game.process](notation.result));
   });
   
@@ -379,6 +379,7 @@ async function renderOutcome() {
         if (!G.game.fielder) {
           renderStrikeout(G.game.outType);
         } else {
+					console.log("playout")
           playOut(G.game.fielder.position);
         }
         break;

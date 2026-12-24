@@ -3401,3 +3401,7 @@ tr.result {
     text-overflow: ellipsis;
     
 }
+
+.gs-dev-tools {
+    z-index:400;
+}
