@@ -193,7 +193,7 @@ export function initBoard() {
         const d100 = randInt(0, 9); //Math.floor(batter.tempOBT / 10);
         const d10 = randInt(0, 9);
         const dPd = randInt(1, Number(pitcher.tempPD.slice(1)));
-        return [4, 4, 1];
+        return [5, 5, 1];
       } else if (G.game.process === "def") {
         nextTableTab.click();
         //return [1];
@@ -203,6 +203,7 @@ export function initBoard() {
       }
     }, (notation) => outcome_map[G.game.process](notation.result));
   });
+  
   
   on(sacButton, "click", () => {
     box.start_throw(() => {

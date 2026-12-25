@@ -31,9 +31,15 @@ export const PLAY_TYPES = {
 }
 
 export const BASE_LOCATIONS = {
-  "1": { name: "first", short: "1st" },
-  "2": { name: "second", short: "2nd" },
-  "3": { name: "third", short: "3rd" },
+  "1": { name: "first", short: "1st", loc: "1ST" },
+  "2": { name: "second", short: "2nd", loc: "2ND" },
+  "3": { name: "third", short: "3rd", loc: "3RD" },
+}
+
+export const RUNNER_LOCATIONS = {
+  "1ST":1,
+  "2ND":2,
+  "3RD":3
 }
 
 

@@ -186,7 +186,7 @@ function resetTeams() {
     state.game.opponent.lineup.pitcher = state.game.opponent.lineup.rotation[state.game.opponent.currentRotationIndex];
     state.game.opponent.lineup.pitcher.gameStats.push(addPitcherInning(1));
 
-    for (let i = 2; i <= 2; i++) {
+    for (let i = 1; i <= 2; i++) {
       const primer = new Runner(state.game.opponent.lineup.order[9 - i]);
       primer.location = i;
       primer.moveTo();
@@ -432,11 +432,11 @@ function advanceOnFc(runners) {
   //out field vs infield vs runners
 
 
-  if (["LF", "CF", "RF"].includes(G.game.fielder.fieldPos)) {
+  if (["LF", "CF", "RF"].includes(G.game.fielder.position)) {
     batter.advance(-1);
     SB.advance(1);
     TB.advance(1);
-  } else if (["1B", "2B"].includes(G.game.fielder.fieldPos)) {
+  } else if (["1B", "2B"].includes(G.game.fielder.position)) {
     SB.advance(1);
     TB.advance(1);
     if (FB) {
@@ -566,6 +566,7 @@ export function processSwingOutcome(roll) {
   const swingTable = G.game.swingTable;
   let outcome = swingTable.find(res => res.min <= mss & res.max >= mss).code;
   const outRow = calculateTable["out"](pitcher, outcome)[mss % 10];
+console.log(outRow)
 
   store.update((state) => {
     state.game.lastProcess = "swing";
