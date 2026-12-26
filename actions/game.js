@@ -2,7 +2,7 @@ import { store } from '../model/store.js'
 import { teams } from '../model/teams.js'
 import { G } from '../model/game.js'
 import { calculateSwingTable, calculateCritHitTable, calculateTable, errorPositions } from '../actions/tables.js'
-//import {swingTable} from '../model/tables.js'
+import {swingTable} from '../model/tables.js'
 import { $n, $t, $c, $a, $cl, on, randInt, hide, show, enable, disable, notifyBox } from '../util.js'
 import { resetBall } from '../render/hits/animateHit.js'
 import { renderRunners } from '../render/game/renderRunners.js'
@@ -308,7 +308,6 @@ export function batterUp() {
     batter.gameStats.push(addBatterInning(G.game.inning));
   })
   G.game.fielder = {};
-  G.game.swingTable = calculateTable["swing"]();
 
 }
 
@@ -353,6 +352,8 @@ export async function advanceRunners(lastPlay, runAdvance = null) {
         await advanceOnSac(runners);
       } else if (lastPlay === "FC") {
         await advanceOnFc(runners);
+      } else if (lastPlay === "GIDP") {
+        await advanceOnDp(runners);
       } else {
         //It's a hit
         await advanceOnHit(state, runners, lastPlay, runAdvance);
@@ -461,6 +462,23 @@ function advanceOnFc(runners) {
   }
 }
 
+
+function advanceOnDp(runners) {
+  const batter = getRunnerByLocation(0);
+  const FB = getRunnerByLocation(1);
+  const SB = getRunnerByLocation(2);
+  const TB = getRunnerByLocation(3);
+  
+  batter.advance(-1);
+  FB.advance(-1);
+  if (SB) {
+    SB.advance(1);
+    if (TB) {
+      TB.advance(1);
+    }
+  }
+}
+
 function advanceOnHit(state, runners, lastPlay, runAdvance = null) {
   const batterAdvanceBy = ADVANCE_BY[lastPlay];
 
@@ -471,6 +489,30 @@ function advanceOnHit(state, runners, lastPlay, runAdvance = null) {
       rn.advance(runAdvance)
     }
   });
+}
+
+function advanceOnOut(runners) {
+  const batter = getRunnerByLocation(0);
+  const FB = getRunnerByLocation(1);
+  const SB = getRunnerByLocation(2);
+  const TB = getRunnerByLocation(3);
+  //out field vs infield vs runners
+  if (["1B", "2B"].includes(G.game.fielder.position)) {
+    if (SB) SB.advance(1);
+    if (TB) TB.advance(1);
+    if (FB) FB.advance(1);
+  } else {
+    if (FB) {
+      FB.advance(1);
+      if (SB) {
+        SB.advance(1);
+        if (TB) {
+          TB.advance(1);
+        }
+      }
+    }
+  }
+  batter.advance(-1);
 }
 
 
@@ -563,10 +605,10 @@ export function processSwingOutcome(roll) {
   //const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
   const mss = roll[0] + roll[1] + (fieldTeam.lineup.pitcher.tempPdValue > 3 ? 1 : -1) * roll[2];
   //const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
-  const swingTable = G.game.swingTable;
+  const swingTable = calculateTable["swing"]();
   let outcome = swingTable.find(res => res.min <= mss & res.max >= mss).code;
   const outRow = calculateTable["out"](pitcher, outcome)[mss % 10];
-console.log(outRow)
+  console.log(outRow)
 
   store.update((state) => {
     state.game.lastProcess = "swing";
@@ -589,7 +631,7 @@ console.log(outRow)
         state.game.fielder = getFielderByPosition(outRow.def);
         state.game.fielder.pulse();
         if (outRow.stat === "GIDP" && getRunnerByLocation(1)) {
-          advanceRunners([-1, -1, 0, 0]);
+          advanceRunners("GIDP")
           state.game.outcome = "gidp";
           changeProcess("endAB");
         } else {
@@ -601,7 +643,7 @@ console.log(outRow)
         state.game.fielder = getFielderByPosition(outRow.def);
         state.game.fielder.pulse();
         if (outRow.stat === "GIDP" && getRunnerByLocation(1)) {
-          advanceRunners([-1, -1, 0, 0]);
+          advanceRunners("GIDP");
           state.game.outcome = "gidp";
           changeProcess("endAB");
         } else {

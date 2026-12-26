@@ -41,8 +41,8 @@ export function renderSwingTable() {
   const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
   const tableFragment = fragmentFromString(`<table id="swing-table" class="result-table"><th class="roll-col">Roll</th><th class="result-col">Result</th></table>`);
   
-  //const swingTable = calculateSwingTable(batter);
-  const swingTable = G.game.swingTable//calculateTable["swing"]()
+  
+  const swingTable = calculateTable["swing"]()
   const swingTableHtml = tableFragment.querySelector("table");
   swingTableHtml.querySelector(".roll-col").textContent = "MSS";
   swingTable.forEach((res, index) => {

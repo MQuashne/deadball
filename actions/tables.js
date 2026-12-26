@@ -17,26 +17,13 @@ export function calculateSwingTable() {
   const swingTable = structuredClone(defaultSwingTable);
   const [homeTeam, awayTeam, fieldTeam, batTeam] = getTeams();
   const batter = batTeam.lineup.order[batTeam.currentBatterIndex];
-  const runnerOnFirst = getRunnerByLocation(1) !== undefined;
-  const runnerOnLeft = (getRunnerByLocation(2) !== undefined || getRunnerByLocation(3) !== undefined);
-  const anyOn = (runnerOnFirst || runnerOnLeft);
   
- 
-  
-  swingTable[3].max = batter.tempBT;
+	swingTable[3].max = batter.tempBT;
   swingTable[4].min = batter.tempBT + 1;
   swingTable[4].max = batter.tempOBT;
   swingTable[5].min = batter.tempOBT + 1;
   swingTable[5].max = batter.tempOBT + 5;
   swingTable[6].min = batter.tempOBT + 6;
-  
-  if (!anyOn) {
-    swingTable[8].min = batter.tempOBT + 6;
-    swingTable.splice(6,2);
-  } else if (!runnerOnFirst) {
-    swingTable[8].min = 50;
-    swingTable.splice(7,1);
-  }
   
   //remove sacrifice if nobody on base: out
   //remove fc if nobody on base: out
