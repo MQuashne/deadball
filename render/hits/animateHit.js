@@ -1,6 +1,7 @@
 import { $n, $t, $c, $a, $cl, on, randInt, hide, show, enable, disable, notifyBox, play } from '../../util.js';
 import { store } from '../../model/store.js'
 import { eventTimes, transferTimes } from '../../model/eventTimes.js'
+import {throwTime,hitTime} from '../../model/times.js'
 import { getRunnerByLocation, batter, getFielderByPosition } from '../../actions/game.js'
 /*
 SINGLES:
@@ -100,7 +101,7 @@ export function animateHit(loc, type = 'G', out = false, dur = null) {
   const dist = Math.sqrt((START.left - x) ** 2 + (START.top - y) ** 2);
   
   const BASE_DIST = 60; // roughly plate to the outfield, in % units
-  if (!dur) {
+  /*if (!dur) {
     if (type === "F" || type === "P") {
       dur = Math.max(cfg.duration * (dist / BASE_DIST), 0.400);
     } else if (type === "L") {
@@ -110,8 +111,20 @@ export function animateHit(loc, type = 'G', out = false, dur = null) {
     } else {
       dur = dist / 60;
     }
-  }
+  }*/
+
+    if (!dur){
+      if (type === "T") {
+        dur = throwTime(ball.dataset.location,loc);
+				console.log(dur)
+      } else {
+        dur = hitTime(type,loc);
+      }
+    }
   
+  console.log(`from ${ball.dataset.location} to ${loc} in ${dur}`)
+
+
   //---------
   const ballTl = gsap.timeline();
   const p = { t: 0 };
@@ -145,85 +158,91 @@ export function animateHit(loc, type = 'G', out = false, dur = null) {
         shadow.style.transform = `translate(-50%, -50%) scale(${1 - 0.4 * height01})`;
     }
   }, 0);
-  //-------------
   
-  /*for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const arc = 4 * t * (1 - t); // 0 -> 1 (at midpoint) -> 0
-    
-    // Ground path (the shadow follows this exactly)
-    
-    //CHANGE START TO HOME TO REVERT
-    const left = START.left + (x - START.left) * t;
-    const groundTop = START.top + (y - START.top) * t;
-    
-    // Ball: ground path, lifted up the screen and scaled by the arc
-    ballFrames.push({
-      left: `${left}%`,
-      top: `${groundTop - cfg.lift * arc}%`,
-      transform: `translate(-50%, -50%) scale(${1 + (cfg.peakScale - 1) * arc})`,
-    });
-    // Shadow: stays on the ground, shrinks and fades as the ball rises
-    //const height01 = cfg.lift ? arc : 0;
-    shadowFrames.push({
-      left: `${left}%`,
-      top: `${groundTop + SHADOW.offsetY}%`,
-      opacity: SHADOW.opacity * (1 - 0.6 * height01),
-      transform: `translate(-50%, -50%) scale(${1 - 0.4 * height01})`,
-    });
-  }
-  
-  
-  
-  
-  const opts = {
-    duration: dur,
-    easing: type === 'G' ? 'cubic-bezier(0.25, 0.6, 0.6, 1)' : 'linear',
-    fill: 'forwards',
-  };
-  
-  shadowAnim = shadow.animate(shadowFrames, opts) // do the same for the shadow
-  ballAnim = ball.animate(ballFrames, opts);
-  if (out) {
-    ballAnim.finished.then(() => {
-      const runner = getRunnerByLocation(1, true);
-      runner.runningOut();
-    });
-  }
-  
-  ballAnim.pause();
-  shadowAnim.pause();
-  requestAnimationFrame(() => {
-    ballAnim.play();
-    shadowAnim.play();
-  });
-  return Promise.all([
-    play(shadow, shadowFrames, opts),
-    play(ball, ballFrames, opts),
-  ])
-  */
+l
+ ball.dataset.location = loc;
   return ballTl;
 }
 
-export async function animateThrow({ loc, out = false, transfer = 350, dur = null }) {
-  //const position = base === 4 ? "HP" : `${base}B`;
-  await setTimeout(() => {
-    animateHit({ loc, type: "T", dur });
-    /*if (out) {
-    	ballAnim.finished.then(() => {
-    		const runner = getRunnerByLocation(base, true);
-    		runner.runningOut();
-    		store.emit("runner:out", base);
-    	})
-    }*/
-  }, 0)
+export function animateThrow(from, to, pos = null,dur = null) {
+  const [x, y] = [locations[to].x, locations[to].y]
+  const ball = $t("ball");
+  const cfg = HIT_TYPES["T"];
+  const shadow = getShadow(ball);
+  const steps = 40;
+  const ballFrames = [];
+  const shadowFrames = [];
+  const ballBound = ball.getBoundingClientRect();
+  //console.log(ballBound)
+  const fieldersBound = $t("fielders").getBoundingClientRect();
+  //console.log(fieldersBound)
+  const START = { left: locations[from].x, top: locations[from].y };
   
+  //const START = {left:catcher.x,top:catcher.y}
+  
+  const dist = Math.sqrt((START.left - x) ** 2 + (START.top - y) ** 2);
+  
+  const BASE_DIST = 60; // roughly plate to the outfield, in % units
+  /*if (!dur) {
+    if (type === "F" || type === "P") {
+      dur = Math.max(cfg.duration * (dist / BASE_DIST), 0.400);
+    } else if (type === "L") {
+      dur = dist / 65;
+    } else if (type === "G") {
+      dur = dist / 40;
+    } else {
+      dur = dist / 60;
+    }
+  }*/
+
+    if (!dur){
+        dur = throwTime(from,to,pos);
+    }
+
+  //---------
+  const ballTl = gsap.timeline();
+  const p = { t: 0 };
+  
+  //ball
+  ballTl.to(p, {
+    t: 1,
+    duration: dur,
+    ease: "none",
+    onUpdate: () => {
+      const arc = 4 * p.t * (1 - p.t);
+      ball.style.left = `${START.left + (x - START.left) * p.t}%`;
+      ball.style.top = `${START.top + (y - START.top) * p.t - cfg.lift * arc}%`;
+      ball.style.transform = `translate(-50%, -50%) scale(${1 + (cfg.peakScale - 1) * arc})`;
+    }
+  }, 0);
+  
+  
+  //shadow
+  ballTl.to(p, {
+    t: 1,
+    duration: dur ? dur : cfg.duration / 1000,
+    ease: "none",
+    onUpdate: () => {
+      const arc = 4 * p.t * (1 - p.t);
+      const height01 = cfg.lift ? arc : 0;
+      const groundTop = START.top + (y - START.top) * p.t;
+      shadow.style.left = `${START.left + (x - START.left) * p.t}%`;
+      shadow.style.top = `${groundTop + SHADOW.offsetY}%`;
+      shadow.style.opacity = SHADOW.opacity * (1 - 0.6 * height01),
+        shadow.style.transform = `translate(-50%, -50%) scale(${1 - 0.4 * height01})`;
+    }
+  }, 0);
+  
+ ball.dataset.location = to;
+  return ballTl;
 }
+
 
 // Put the ball (and shadow) back at home plate
 export function resetBall() {
   const ball = $t("ball");
   const shadow = getShadow(ball);
+  ball.dataset.location = "HOME";
   [ball, shadow].forEach(el => el.getAnimations().forEach(a => a.cancel()));
   
   ball.style.transition = 'none';
@@ -260,8 +279,8 @@ export const positions = {
   "LF": { x: 11, y: 14.5 },
   "CF": { x: 50, y: 8 },
   "RF": { x: 89, y: 14.5 },
-  "home": { x: 75, y: 80 },
-  "away": { x: 25, y: 80 }
+  //"home": { x: 75, y: 80 }
+  //"away": { x: 25, y: 80 }
 }
 
 export const bases = {
@@ -2833,6 +2852,108 @@ const sacHits = {
   
 }
 
+const dpHits = {
+  "1B": [
+    {
+      "hitLoc": "3",
+      "hitType": "G",
+      "f2": "SS",
+      "f3": "1B",
+      "p": 0.37
+    },
+    {
+      "hitLoc": "3",
+      "hitType": "G",
+      "f2": "SS",
+      "f3": "P",
+      "p": 0.64
+    },
+    {
+      "hitLoc": "3S",
+      "hitType": "G",
+      "f2": "SS",
+      "f3": "1B",
+      "p": 0.84
+    },
+    {
+      "hitLoc": "34",
+      "hitType": "G",
+      "f2": "SS",
+      "f3": "P",
+      "p": 1
+    }
+  ],
+  "2B": [
+    {
+      "hitLoc": "4",
+      "hitType": "G",
+      "f2": "SS",
+      "f3": "1B",
+      "p": 0.5
+    },
+    {
+      "hitLoc": "34",
+      "hitType": "G",
+      "f2": "SS",
+      "f3": "1B",
+      "p": 0.9
+    },
+    {
+      "hitLoc": "4",
+      "hitType": "G",
+      "f2": "2B",
+      "f3": "1B",
+      "p": 1
+    }
+  ],
+  "3B": [
+    {
+      "hitLoc": "56",
+      "hitType": "G",
+      "f2": "2B",
+      "f3": "1B",
+      "p": 0.62
+    },
+    {
+      "hitLoc": "5",
+      "hitType": "G",
+      "f2": "2B",
+      "f3": "1B",
+      "p": 0.83
+    },
+    {
+      "hitLoc": "56S",
+      "hitType": "G",
+      "f2": "2B",
+      "f3": "1B",
+      "p": 1
+    }
+  ],
+  "SS": [
+    {
+      "hitLoc": "6",
+      "hitType": "G",
+      "f2": "2B",
+      "f3": "1B",
+      "p": 0.76
+    },
+    {
+      "hitLoc": "6M",
+      "hitType": "G",
+      "f2": "SS",
+      "f3": "1B",
+      "p": 0.95
+    },
+    {
+      "hitLoc": "6M",
+      "hitType": "G",
+      "f2": "2B",
+      "f3": "1B",
+      "p": 1
+    }
+  ]
+}
+
 export const hitList = {
   "1B": singleHits,
   "2B": doubleHits,
@@ -2840,5 +2961,6 @@ export const hitList = {
   "HR": hrHits,
   "out": outHits,
   "fc": fcHits,
-  "sac": sacHits
+  "sac": sacHits,
+  "dp": dpHits
 }

@@ -2,7 +2,7 @@ import { store } from '../model/store.js'
 import { teams } from '../model/teams.js'
 import { G } from '../model/game.js'
 import { calculateSwingTable, calculateCritHitTable, calculateTable, errorPositions } from '../actions/tables.js'
-import {swingTable} from '../model/tables.js'
+//import {swingTable} from '../model/tables.js'
 import { $n, $t, $c, $a, $cl, on, randInt, hide, show, enable, disable, notifyBox } from '../util.js'
 import { resetBall } from '../render/hits/animateHit.js'
 import { renderRunners } from '../render/game/renderRunners.js'
@@ -185,14 +185,14 @@ function resetTeams() {
 
     state.game.opponent.lineup.pitcher = state.game.opponent.lineup.rotation[state.game.opponent.currentRotationIndex];
     state.game.opponent.lineup.pitcher.gameStats.push(addPitcherInning(1));
-
-    for (let i = 1; i <= 2; i++) {
+/*
+    for (let i = 1; i <= 1; i++) {
       const primer = new Runner(state.game.opponent.lineup.order[9 - i]);
       primer.location = i;
       primer.moveTo();
       state.game.runners.push(primer);
     }
-
+*/
 
   }, ["players:reset"])
 }
@@ -468,7 +468,7 @@ function advanceOnDp(runners) {
   const FB = getRunnerByLocation(1);
   const SB = getRunnerByLocation(2);
   const TB = getRunnerByLocation(3);
-  
+
   batter.advance(-1);
   FB.advance(-1);
   if (SB) {
@@ -665,26 +665,22 @@ export function processSwingOutcome(roll) {
           changeProcess("endAB");
         } else if (getRunnerByLocation(1) && ["1B", "2B", "SS", "3B"].includes(outRow.def)) {
           state.game.immaculateOpportunity = false;
-          if (getRunnerByLocation(1)) {
-            advanceRunners([-1, -1, 1, 1]);
-          } else {
-            advanceRunners([-1, 0, 1, 1]);
-          }
-          state.game.outcome === "gidp"
+          advanceRunners("GIDP");
+          state.game.outcome = "gidp";
           changeProcess("endAB");
         } else {
-          state.game.immaculateOpportunity = false;
           advanceRunners([-1, 0, 0, 0]);
-          changeProcess("endAB");
+          state.game.immaculateOpportunity = false;
+          changeProcess("endAB")
         }
-        break;
-    }
+    break;
+  }
     //pitcher.gameStats[pitcher.gameStats.length - 1].BF++;
     pitcherStat().BF++;
-  }, [
-    [`process:${G.game.outcome}`],
-    [`swing:outcome`]
-  ]);
+}, [
+  [`process:${G.game.outcome}`],
+  [`swing:outcome`]
+]);
 }
 
 

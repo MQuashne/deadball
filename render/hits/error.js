@@ -153,21 +153,6 @@ export async function playError(pos = "x") {
         target = getFielderByPosition(aPos);
         hit = anim.hitList["out"][aPos].find(h => h.p >= Math.random());
 
-        //handle forced runners
-        const FB = getRunnerByLocation(1);
-        const SB = getRunnerByLocation(2);
-        const TB = getRunnerByLocation(3);
-        if (FB && hit.hitType === "G") {
-            console.log("force logic")
-            FB.advance(1);
-            if (SB) {
-                SB.advance(1);
-                if (TB) {
-                    TB.advance(1);
-                }
-            }
-        }
-
 
         if (target.position === "1B" && hit.throw) {
             getFielderByPosition("P").location = "1ST";
@@ -175,8 +160,6 @@ export async function playError(pos = "x") {
         }
         target.location = hit.hitLoc;
 
-        console.log(target)
-        console.log(hit);
         //Timeline Math
 
         v = {
@@ -232,16 +215,19 @@ export async function playError(pos = "x") {
                 {
                     offsetDistance: `${r.location * 25}%`,
                     duration: (r.location - r.el.dataset.location) * (r.out ? 4.5 : 4),
-                    ease: "runThrough"
+                    ease: r === batterObj ? "runThrough" : "slide"
                 }, 0
             );
+            if (hit.hitType === "G") {
+                runnersTl.add(() => {
+                    const rm = r === batterObj ? new PlayText(`${batterObj.player.name} reaches on an error.`) : new PlayText(`${r.player.name} to ${anim.BASE_LOCATIONS[r.location].short}.`);
+                }, ">")
+            }
             if (r.location === 4) runnersTl.add(() => r.score(), ">");
         });
         tl.add(runnersTl, `<${v.runner_reax}`);
 
-        tl.add(() => {
-            const message = new PlayText(`${batterObj.player.name} ${anim.HIT_TYPES[hit.hitType].verb} out to ${positions[target.position].name} ${target.player.name}.`);
-        }, "<");
+
 
         const fieldersTl = gsap.timeline();
         console.log(G.game.fielders); 7
@@ -249,25 +235,19 @@ export async function playError(pos = "x") {
         tl.add(fieldersTl, fielder_reax);
         tl.to(target.el, { left: `${hit.x}%`, top: `${hit.y}%`, duration: v.targetDur }, fielder_reax);
         if (hit.throw) {
-            tl.add(() => { anim.animateHit(hit.throw, "T", false, v.throwDur) }, v.p0);
-            tl.add(() => {
-                //gsap.killTweensOf(batterObj.el);
-                batterObj.runningOut();
-            }, `>${v.throwDur}`);
-            tl.add(() => { const tMessage = target.position === "1B" ? new PlayText(`${ut.caps(positions[target.position].name)} ${target.player.name} to Pitcher ${getFielderByPosition("P").player.name}.`) : false }, "<");
-
+            tl.add(() => { anim.animateHit("3F", "T", false, v.throwDur) }, v.p0);
+            tl.add(() => { const tMessage = new PlayText(`${ut.caps(positions[target.position].name)} ${target.player.name} misses the throw to first}.`) }, "<");
         } else if (hit.hitType !== "G") {
             tl.add(() => {
-                batterObj.runningOut()
+                const eMessage = new PlayText(`${ut.caps(positions[target.position].name)} ${target.player.name} drops the ball!`);
             }, v.fx);
+            tl.add(() => {
+                const message = new PlayText(`${batterObj.player.name} reaches on an error.`);
+            }, ">");
         } else {
-            tl.to(target.el, { left: `${anim.locations["1ST"].x}%`, top: `${anim.locations["1ST"].y}%`, duration: v.returnDur }, `>${v.transferDur}`);
-            tl.to("#ball", { left: `${anim.locations["1ST"].x}%`, top: `${anim.locations["1ST"].y}%`, duration: v.returnDur }, `<`);
-            tl.to("#ball-shadow", { left: `${anim.locations["1ST"].x}%`, top: `${anim.locations["1ST"].y}%`, duration: v.returnDur }, `<`);
-
-            tl.add(() => { batterObj.runningOut() }, '>');
+            to.add(() =>{const message = new PlayText(`${ut.caps(positions[target.position].name)} ${target.player.name} bobbles the ball!`);},v.fx);
         }
-        tl.add(() => {ut.enable(mainRollBtn)},v.rx);
+        tl.add(() => { ut.enable(mainRollBtn) }, v.rx);
 
 
     }

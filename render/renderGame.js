@@ -22,6 +22,7 @@ import { playOut } from './hits/out.js';
 import { playError } from './hits/error.js'
 import { playDp } from './hits/dp.js'
 import { playFc } from './hits/fc.js';
+import { playStrikeout } from './hits/strikeout.js'
 
 import { renderSideColors } from './game/renderSideColors.js'
 import { renderScorebar } from './game/renderScorebar.js'
@@ -193,10 +194,10 @@ export function initBoard() {
         const d100 = randInt(0, 9); //Math.floor(batter.tempOBT / 10);
         const d10 = randInt(0, 9);
         const dPd = randInt(1, Number(pitcher.tempPD.slice(1)));
-        return [7, 1, 1];
+        return [4, 7, 1];
       } else if (G.game.process === "def") {
         nextTableTab.click();
-        //return [1];
+        //return [12];
       } else {
         nextTableTab.click();
         //return [1];
@@ -208,7 +209,7 @@ export function initBoard() {
   on(sacButton, "click", () => {
     box.start_throw(() => {
       hide([...$a("roll-el")]);
-      return [4, 3, 1];
+      return [4, 2, 1];
     }, (notation) => outcome_map[G.game.process](notation.result));
   });
   
@@ -366,7 +367,7 @@ async function renderOutcome() {
     resetBall();
   }
   if (G.game.process === "endAB") {
-    
+    console.log("eaboutcome: " + G.game.outcome)
     switch (G.game.outcome) {
       case "sac":
         playSacrifice(G.game.fielder.position);
@@ -385,7 +386,8 @@ async function renderOutcome() {
         }
         break;
       case "gidp":
-        playDp(G.game.fielder.position)
+        playDp(G.game.fielder.position);
+        console.log("double play");
       case "close":
         //hit with errant throw
         break;
@@ -503,6 +505,7 @@ function renderStrikeout(ver) {
     const message = new PlayText(`${outBatter.player.name} strikes out swinging.`);
   }
   outBatter.recordOut();
+  playStrikeout();
 }
 
 /*

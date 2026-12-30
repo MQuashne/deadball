@@ -99,7 +99,7 @@ adjust as needed.
 
 
 export async function playOut(pos = "x") {
-
+console.log(G)
     let tl = gsap.timeline();
     const ball = ut.$t("ball");
     const first = getFielderByPosition("1B");
@@ -118,6 +118,7 @@ export async function playOut(pos = "x") {
     let target;
     let hitSpeed;
     let v;
+    let easeType;
     console.log("running now 12p");
     //Set default moves
     first.location = "1ST";
@@ -168,19 +169,17 @@ export async function playOut(pos = "x") {
             }
         }
 
-
         if (target.position === "1B" && hit.throw) {
             getFielderByPosition("P").location = "1ST";
-            console.log(getFielderByPosition("P"));
         }
         target.location = hit.hitLoc;
 
-        console.log(target)
+        console.log("commented")
         console.log(hit);
         //Timeline Math
 
         v = {
-
+			pitchDur: 0.4,
             hitDur: eventTimes[hit.hitLoc][hit.hitType] * hit_slow,
             runnerDur: (batterObj.location - batterObj.el.dataset.location) * 4.5, //5 seconds per base for out
             targetDur: eventTimes[hit.hitLoc][target.position] * target_fast,
@@ -190,10 +189,10 @@ export async function playOut(pos = "x") {
             returnDur: target.position === "1B" ? hit.throw ? 0 : eventTimes[hit.hitLoc]["1B"] * target_fast : 0
         }
 
-        v.hx = v.hitDur;
-        v.r0 = runner_reax;
+        v.hx = v.pitchDur + v.hitDur;
+        v.r0 = v.pitchDur + runner_reax;
         v.r1 = v.r0 + v.runnerDur;
-        v.f0 = fielder_reax;
+        v.f0 = v.pitchDur + fielder_reax;
         v.fa = v.f0 + v.fielderDur;
         v.fl = v.f0 + v.targetDur;
         v.fx = Math.max(v.hx, v.fl);
@@ -222,54 +221,88 @@ export async function playOut(pos = "x") {
     async function playOutcome() {
         await prepareHit();
         ut.disable(mainRollBtn);
+				
+		tl.fromTo(
+            ["#ball","#ball-shadow"],
+            {
+                left:"50%",
+                opacity:1,
+                top:`${anim.locations["P"].y}%`
+            },
+            {
+                left:"50%",
+                opacity:1,
+                top:`${anim.locations["C"].y}%`,
+                duration:v.pitchDur
+            },
+            0
+        )		
 
-        tl.add(() => { anim.animateHit(hit.hitLoc, hit.hitType, false, v.hitDur) }, 0);
+        tl.add(() => { anim.animateHit(hit.hitLoc, hit.hitType, false, v.hitDur) }, ">-0.2");
 
         const runnersTl = gsap.timeline();
         G.game.runners.forEach(r => {
+            //easeType = r === batterObj ? "runThrough" : "slide";
             runnersTl.to(
                 r.el,
                 {
                     offsetDistance: `${r.location * 25}%`,
                     duration: (r.location - r.el.dataset.location) * (r.out ? 4.5 : 4),
-                    ease: "runThrough"
+                    ease: "slide"
                 }, 0
             );
-            if (r.location === 4) runnersTl.add(() => r.score(), ">");
-        });
-        tl.add(runnersTl, `<${v.runner_reax}`);
-
-        tl.add(() => {
-            const message = new PlayText(`${batterObj.player.name} ${anim.HIT_TYPES[hit.hitType].verb} out to ${positions[target.position].name} ${target.player.name}.`);
-        }, "<");
-
-        const fieldersTl = gsap.timeline();
-        console.log(G.game.fielders); 7
-        G.game.fielders.filter(f => f.position !== aPos).forEach(f => fieldersTl.add(() => { f.moveTo() }, 0));
-        tl.add(fieldersTl, fielder_reax);
-        tl.to(target.el, { left: `${hit.x}%`, top: `${hit.y}%`, duration: v.targetDur }, fielder_reax);
-        if (hit.throw) {
-            tl.add(() => { anim.animateHit(hit.throw, "T", false, v.throwDur) }, v.p0);
-            tl.add(() => {
-                //gsap.killTweensOf(batterObj.el);
-                batterObj.runningOut();
-            }, `>${v.throwDur}`);
-            tl.add(() => { const tMessage = target.position === "1B" ? new PlayText(`${ut.caps(positions[target.position].name)} ${target.player.name} to Pitcher ${getFielderByPosition("P").player.name}.`) : false }, "<");
-
-        } else if (hit.hitType !== "G") {
-            tl.add(() => {
-                batterObj.runningOut()
-            }, v.fx);
-        } else {
-            tl.to(target.el, { left: `${anim.locations["1ST"].x}%`, top: `${anim.locations["1ST"].y}%`, duration: v.returnDur }, `>${v.transferDur}`);
-            tl.to("#ball", { left: `${anim.locations["1ST"].x}%`, top: `${anim.locations["1ST"].y}%`, duration: v.returnDur }, `<`);
-            tl.to("#ball-shadow", { left: `${anim.locations["1ST"].x}%`, top: `${anim.locations["1ST"].y}%`, duration: v.returnDur }, `<`);
-
-            tl.add(() => { batterObj.runningOut() }, '>');
+            if (hit.hitType !== "G") {
+            runnersTl.to(
+                r.el,
+                {
+                    offsetDistance: `${r.el.dataset.location * 25 + 6}%`,
+                    duration: 1.5,
+                    ease: "standUp"
+                }, 0
+            );
+            runnersTl.to(
+                r.el,
+                {
+                    offsetDistance: `${r.el.dataset.location * 25}%`,
+                    duration: .75
+                }, v.fx
+            );
         }
-        tl.add(() => {ut.enable(mainRollBtn)},v.rx);
+        if (r.location === 4) runnersTl.add(() => r.score(), ">");
+    });
+    tl.add(runnersTl, `<${v.runner_reax}`);
 
+    tl.add(() => {
+        const message = new PlayText(`${batterObj.player.name} ${anim.HIT_TYPES[hit.hitType].verb} out to ${positions[target.position].name} ${target.player.name}.`);
+    }, "<");
 
+    const fieldersTl = gsap.timeline();
+    console.log(G.game.fielders);
+    G.game.fielders.filter(f => f.position !== aPos).forEach(f => fieldersTl.add(() => { f.moveTo() }, 0));
+    tl.add(fieldersTl, fielder_reax);
+    tl.to(target.el, { left: `${hit.x}%`, top: `${hit.y}%`, duration: v.targetDur }, fielder_reax);
+    if (hit.throw) {
+        tl.add(() => { anim.animateHit(hit.throw, "T", false, v.throwDur) }, v.p0);
+        tl.add(() => {
+            //gsap.killTweensOf(batterObj.el);
+            batterObj.runningOut();
+        }, `>${v.throwDur}`);
+        tl.add(() => { const tMessage = target.position === "1B" ? new PlayText(`${ut.caps(positions[target.position].name)} ${target.player.name} to Pitcher ${getFielderByPosition("P").player.name}.`) : false }, "<");
+
+    } else if (hit.hitType !== "G") {
+        tl.add(() => {
+            batterObj.runningOut()
+        }, v.fx);
+    } else {
+        tl.to(target.el, { left: `${anim.locations["1ST"].x}%`, top: `${anim.locations["1ST"].y}%`, duration: v.returnDur }, `>${v.transferDur}`);
+        tl.to("#ball", { left: `${anim.locations["1ST"].x}%`, top: `${anim.locations["1ST"].y}%`, duration: v.returnDur }, `<`);
+        tl.to("#ball-shadow", { left: `${anim.locations["1ST"].x}%`, top: `${anim.locations["1ST"].y}%`, duration: v.returnDur }, `<`);
+
+        tl.add(() => { batterObj.runningOut() }, '>');
     }
-    playOutcome();
+    tl.add(() => { ut.enable(mainRollBtn) }, v.rx);
+
+
+}
+playOutcome();
 }

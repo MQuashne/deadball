@@ -73,6 +73,7 @@ export async function playSacrifice(pos = "x") {
         //Timeline Math
 
         v = {
+            pitchDur: 0.4,
             hitDur: eventTimes[hit.hitLoc][hit.hitType] * hit_slow,
             runnerDur: (batterObj.location - batterObj.el.dataset.location) * 4.5, //5 seconds per base for out
             targetDur: eventTimes[hit.hitLoc][target.position] * target_fast,
@@ -83,10 +84,10 @@ export async function playSacrifice(pos = "x") {
         }
         console.log("hitdur")
         console.log(v.hitDur)
-        v.hx = v.hitDur;
-        v.r0 = runner_reax;
+        v.hx = v.pitchDur + v.hitDur;
+        v.r0 = v.pitchDur + runner_reax;
         v.r1 = v.r0 + v.runnerDur;
-        v.f0 = fielder_reax;
+        v.f0 = v.pitchDur + fielder_reax;
         v.fa = v.f0 + v.fielderDur;
         v.fl = v.f0 + v.targetDur;
         v.fx = Math.max(v.hx, v.fl);
@@ -117,9 +118,25 @@ export async function playSacrifice(pos = "x") {
         await prepareHit();
         ut.disable(mainRollBtn);
 
+        tl.fromTo(
+            ["#ball", "#ball-shadow"],
+            {
+                left: "50%",
+                opacity: 1,
+                top: `${anim.locations["P"].y}%`
+            },
+            {
+                left: "50%",
+                opacity: 1,
+                top: `${anim.locations["C"].y}%`,
+                duration: v.pitchDur
+            },
+            0
+        )
+console.log([hit.hitLoc,hit.hitType,v.hitDur,v.pitchDur])
         tl.add(() => {
             anim.animateHit(hit.hitLoc, hit.hitType, false, v.hitDur);
-        }, 0);
+        }, ">-0.2");
 
         const runnersTl = gsap.timeline();
         G.game.runners.forEach(r => {
@@ -155,16 +172,16 @@ export async function playSacrifice(pos = "x") {
                     {
                         offsetDistance: `${r.el.dataset.location * 25}%`,
                         duration: .75,
-                    },v.fx
+                    }, v.fx
                 );
-				runnersTl.to(
+                runnersTl.to(
                     r.el,
                     {
                         offsetDistance: `${r.location * 25}%`,
                         duration: (r.location - r.el.dataset.location) * (4),
                         ease: "slide"
                     }, ">"
-                );			
+                );
             }
 
         });
@@ -176,8 +193,8 @@ export async function playSacrifice(pos = "x") {
 
         const fieldersTl = gsap.timeline();
         G.game.fielders.filter(f => f.position !== aPos).forEach(f => fieldersTl.add(() => { f.moveTo() }, 0));
-        tl.add(fieldersTl, fielder_reax);
-        tl.to(target.el, { left: `${hit.x}%`, top: `${hit.y}%`, duration: v.targetDur }, fielder_reax);
+        tl.add(fieldersTl, v.f0);
+        tl.to(target.el, { left: `${hit.x}%`, top: `${hit.y}%`, duration: v.targetDur }, v.fielder_reax);
         if (hit.throw) {
             tl.add(() => { anim.animateHit(hit.throw, "T", false, v.throwDur) }, v.p0);
             tl.add(() => {
