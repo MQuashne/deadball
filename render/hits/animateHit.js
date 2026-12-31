@@ -116,13 +116,10 @@ export function animateHit(loc, type = 'G', out = false, dur = null) {
     if (!dur){
       if (type === "T") {
         dur = throwTime(ball.dataset.location,loc);
-				console.log(dur)
       } else {
         dur = hitTime(type,loc);
       }
     }
-  
-  console.log(`from ${ball.dataset.location} to ${loc} in ${dur}`)
 
 
   //---------
@@ -159,7 +156,6 @@ export function animateHit(loc, type = 'G', out = false, dur = null) {
     }
   }, 0);
   
-l
  ball.dataset.location = loc;
   return ballTl;
 }

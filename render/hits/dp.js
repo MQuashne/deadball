@@ -11,6 +11,8 @@ import { hitTime, runTime, throwTime } from '../../model/times.js'
 gsap.registerPlugin(CustomEase);
 gsap.registerPlugin(GSDevTools);
 
+//batter grounds into a double play, p-f1 to p-f2 [to p-f3]. r1 out at l1. r2 out at l2
+
 export async function playDp(pos = "x") {
     let tl = gsap.timeline();
     const ball = ut.$t("ball");
@@ -98,6 +100,7 @@ export async function playDp(pos = "x") {
         //Timeline Math
 
         v = {
+            pitchDur: 0.4,
             hitDur: hitTime(hit.hitType, hit.hitLoc) * hit_slow,
             runnerDur: (batterObj.location - batterObj.el.dataset.location) * 4.5, //5 seconds per base for out
             targetDur: runTime(target.position, hit.hitLoc) * target_fast,
@@ -110,10 +113,10 @@ export async function playDp(pos = "x") {
             transfer2Dur: transferTimes["2B"]["T"] * 0.75,
             throw2Dur: throwTime("2ND", "1ST", fielder2nd.position)
         }
-        v.hx = v.hitDur; // hit lands
-        v.r0 = 0; // runner starts
+        v.hx = v.pitchDur + v.hitDur; // hit lands
+        v.r0 = v.pitchDur + runner_reax; // runner starts
         v.r1 = v.r0 + v.runnerDur; // runner arrives
-        v.f0 = 0; //fielders start
+        v.f0 = v.pitchDur + fielder_reax; //fielders start
         v.fa = v.f0 + v.fielderDur; //fielders other than target arrive
         v.fl = v.f0 + v.targetDur; //Target arrives at hit
         v.fx = Math.max(v.hx, v.fl); //Target has ball at location (either could arrive first)
@@ -143,10 +146,26 @@ export async function playDp(pos = "x") {
         console.log("paying dp outcome")
         await prepareHit();
         ut.disable(mainRollBtn);
-
-        tl.add(() => {
+				
+		tl.fromTo(
+            ["#ball","#ball-shadow"],
+            {
+                left:"50%",
+                opacity:1,
+                top:`${anim.locations["P"].y}%`
+            },
+            {
+                left:"50%",
+                opacity:1,
+                top:`${anim.locations["C"].y}%`,
+                duration:v.pitchDur
+            },
+            0
+        )		
+        
+				tl.add(() => {
             anim.animateHit(hit.hitLoc, hit.hitType, false, v.hitDur);
-        }, 0);
+        }, ">-0.2");
 
         const runnersTl = gsap.timeline();
         G.game.runners.forEach(r => {
@@ -168,11 +187,11 @@ export async function playDp(pos = "x") {
                 }
             }, ">");
         });
-        tl.add(runnersTl, `<${v.runner_reax}`);
+        tl.add(runnersTl, `<${runner_reax}`);
 
         tl.add(() => {
-            const message = new PlayText(`${batterObj.player.name} ${anim.HIT_TYPES[hit.hitType].verb} out to ${positions[target.position].name} ${target.player.name}.`);
-        }, "<");
+            const message = new PlayText(`${batterObj.player.name} ${anim.HIT_TYPES[hit.hitType].verb} to ${positions[target.position].name} ${target.player.name}.`);
+        }, v.hx);
         console.log("outcomePlayed");
 
         /*
@@ -188,12 +207,12 @@ possible flows:
 */
         const fieldersTl = gsap.timeline();
         G.game.fielders.filter(f => f.position !== aPos).forEach(f => fieldersTl.add(() => { f.moveTo(); }, 0));
-        tl.add(fieldersTl, fielder_reax);
+        tl.add(fieldersTl, v.f0);
         tl.to(target.el, {
             left: `${hit.x}%`,
             top: `${hit.y}%`,
             duration: v.targetDur
-        }, fielder_reax);
+        }, v.f0);
 
         //take by self or throw to 2nd
 
@@ -227,7 +246,7 @@ possible flows:
         }
 
         tl.add(() => {
-            const out1Message = new PlayText(`${getRunnerByLocation(2, true).player.name} out at 2nd.`)
+            const out1Message = new PlayText(`${getRunnerByLocation(2, true).player.name} out at 2nd. `)
             getRunnerByLocation(2, true).runningOut();
         }, v.o1);
 

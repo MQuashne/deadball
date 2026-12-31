@@ -99,7 +99,6 @@ adjust as needed.
 
 
 export async function playOut(pos = "x") {
-console.log(G)
     let tl = gsap.timeline();
     const ball = ut.$t("ball");
     const first = getFielderByPosition("1B");
@@ -119,7 +118,6 @@ console.log(G)
     let hitSpeed;
     let v;
     let easeType;
-    console.log("running now 12p");
     //Set default moves
     first.location = "1ST";
     second.location = "2ND";
@@ -174,8 +172,6 @@ console.log(G)
         }
         target.location = hit.hitLoc;
 
-        console.log("commented")
-        console.log(hit);
         //Timeline Math
 
         v = {
@@ -277,7 +273,6 @@ console.log(G)
     }, "<");
 
     const fieldersTl = gsap.timeline();
-    console.log(G.game.fielders);
     G.game.fielders.filter(f => f.position !== aPos).forEach(f => fieldersTl.add(() => { f.moveTo() }, 0));
     tl.add(fieldersTl, fielder_reax);
     tl.to(target.el, { left: `${hit.x}%`, top: `${hit.y}%`, duration: v.targetDur }, fielder_reax);

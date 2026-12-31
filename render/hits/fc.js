@@ -12,6 +12,9 @@ gsap.registerPlugin(GSDevTools);
 
 //on fly runners go 1/3?
 
+//(batter) reaches on a fielders choice out, pos-fielder 1 to pos-fielder 2. (runner) out at (loc). Runner to safeloc
+//(batter) grounds into a force out, [p-f1 to p-f2] OR [fielded by p-f1]. (runner) out at loc
+
 export async function playFc(pos = "x") {
     let tl = gsap.timeline();
     const ball = ut.$t("ball");

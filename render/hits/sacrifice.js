@@ -31,14 +31,11 @@ export async function playSacrifice(pos = "x") {
     let target;
     let hitSpeed;
     let v;
-    console.log("running now 12p");
     //Set default moves
     first.location = "1ST";
     second.location = "2ND";
     third.location = "3RD";
     catcher.location = "HOME";
-
-
 
     if (["RF", "2B", "1B"].includes(aPos)) {
         short.location = "2ND";
@@ -67,9 +64,6 @@ export async function playSacrifice(pos = "x") {
         hit = anim.hitList["sac"][aPos].find(h => h.p >= Math.random());
 
         target.location = hit.hitLoc;
-
-        console.log(target)
-        console.log(hit);
         //Timeline Math
 
         v = {
@@ -82,8 +76,6 @@ export async function playSacrifice(pos = "x") {
             throwDur: hit.throw ? eventTimes[hit.hitLoc][hit.throw] : 0,
             returnDur: target.position === "1B" ? eventTimes[hit.hitLoc]["1B"] * target_fast : 0
         }
-        console.log("hitdur")
-        console.log(v.hitDur)
         v.hx = v.pitchDur + v.hitDur;
         v.r0 = v.pitchDur + runner_reax;
         v.r1 = v.r0 + v.runnerDur;
@@ -114,7 +106,6 @@ export async function playSacrifice(pos = "x") {
 
     // remember: if ground ball throw to first
     async function playOutcome() {
-        console.log("paying sacrifice outcome")
         await prepareHit();
         ut.disable(mainRollBtn);
 
@@ -185,7 +176,7 @@ console.log([hit.hitLoc,hit.hitType,v.hitDur,v.pitchDur])
             }
 
         });
-        tl.add(runnersTl, `<${v.runner_reax}`);
+        tl.add(runnersTl, `<${v.r0}`);
 
         tl.add(() => {
             const message = new PlayText(`${batterObj.player.name} ${anim.HIT_TYPES[hit.hitType].verb} out to ${positions[target.position].name} ${target.player.name}.`);
@@ -194,7 +185,7 @@ console.log([hit.hitLoc,hit.hitType,v.hitDur,v.pitchDur])
         const fieldersTl = gsap.timeline();
         G.game.fielders.filter(f => f.position !== aPos).forEach(f => fieldersTl.add(() => { f.moveTo() }, 0));
         tl.add(fieldersTl, v.f0);
-        tl.to(target.el, { left: `${hit.x}%`, top: `${hit.y}%`, duration: v.targetDur }, v.fielder_reax);
+        tl.to(target.el, { left: `${hit.x}%`, top: `${hit.y}%`, duration: v.targetDur }, v.f0);
         if (hit.throw) {
             tl.add(() => { anim.animateHit(hit.throw, "T", false, v.throwDur) }, v.p0);
             tl.add(() => {

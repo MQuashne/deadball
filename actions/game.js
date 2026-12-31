@@ -185,14 +185,14 @@ function resetTeams() {
 
     state.game.opponent.lineup.pitcher = state.game.opponent.lineup.rotation[state.game.opponent.currentRotationIndex];
     state.game.opponent.lineup.pitcher.gameStats.push(addPitcherInning(1));
-/*
+
     for (let i = 1; i <= 1; i++) {
       const primer = new Runner(state.game.opponent.lineup.order[9 - i]);
       primer.location = i;
       primer.moveTo();
       state.game.runners.push(primer);
     }
-*/
+
 
   }, ["players:reset"])
 }

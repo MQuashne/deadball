@@ -3405,3 +3405,9 @@ tr.result {
 .gs-dev-tools {
     z-index:400;
 }
+
+.result-box {
+    color:white;
+    font-size:0.6rem;
+    position:absolute;
+}

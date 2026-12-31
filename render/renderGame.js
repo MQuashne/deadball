@@ -194,7 +194,7 @@ export function initBoard() {
         const d100 = randInt(0, 9); //Math.floor(batter.tempOBT / 10);
         const d10 = randInt(0, 9);
         const dPd = randInt(1, Number(pitcher.tempPD.slice(1)));
-        return [4, 7, 1];
+        return [7, 5, 1];
       } else if (G.game.process === "def") {
         nextTableTab.click();
         //return [12];

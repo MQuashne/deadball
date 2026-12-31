@@ -13,6 +13,10 @@ gsap.registerPlugin(CustomEase)
 
 /*
 
+
+
+reaches on a [fielding/throwing] error by (fielder)
+
 Q1: throwing out ouor catching out?
  ball is hit
  runner reax then go at 5.5 s speed (maybe faster)
